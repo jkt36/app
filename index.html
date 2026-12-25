@@ -360,9 +360,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
 <nav id="nav" hidden><div>
   <button type="button" data-go="home" aria-current="true">홈</button>
-  <button type="button" data-go="me">내 기록</button>
   <button type="button" data-go="thanks" id="navT">감사</button>
   <button type="button" data-go="people">구성원</button>
+  <button type="button" data-go="me">내 기록</button>
   <button type="button" data-go="steps">발자취</button>
   <button type="button" data-go="check">출석</button>
 </div></nav>
@@ -608,14 +608,14 @@ function drawVine() {
     p.textContent = "";
     const row = el("div", "vrow"); row.append(el("div", "big2", a.length + "알"), el("div", "sub", "이번 달 학생반이 함께 맺은 포도알"));
     p.append(el("h2", "", Number(ym.slice(5)) + "월 학생반 믿음의 포도송이"), vineEl(new Array(sp.fill).fill(false), sp.full), row, legend(a),
-      el("div", "sub", (BASIC ? "말씀 필타와 가정예배를" : "감사 한 줄, 말씀 필타, 가정예배를") + " 하나 실천할 때마다 학생반 포도알이 하나씩 익어요. 100알이 차면 한 송이가 완성되고 새 송이가 시작됩니다."));
+      el("div", "sub", (BASIC ? "말씀 필타와 가정예배를" : "감사 한 줄, 말씀 필타, 가정예배를") + " 하나 실천할 때마다 학생반 포도알이 하나씩 익어요. 말씀 필타는 하루 3번까지 할 수 있어요. 100알이 차면 한 송이가 완성되고 새 송이가 시작됩니다."));
   });
 }
 /* 개인 포도송이: 달 구분 없이 이어서 채움. 세 가지를 다 한 날의 알은 금빛 */
 function myGrapes(name) {
   const mine = acts().filter(x => x.name === name).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0), per = {};
-  mine.forEach(x => { (per[x.date] = per[x.date] || new Set()).add(x.k); });
-  return mine.map(x => per[x.date].size >= KLIST.length);
+  mine.forEach(x => { per[x.date] = (per[x.date] || 0) + 1; });
+  return mine.map(x => per[x.date] >= 4);
 }
 function myVine(name) {
   const g = myGrapes(name), sp = split(g.length), p = el("div", "panel grape");
@@ -625,8 +625,8 @@ function myVine(name) {
   const cheer = sp.fill === 100 ? "송이 완성! 선생님께 알려 주세요. 선물이 기다려요." : sp.fill >= 75 ? "75알 돌파! 이제 " + left + "알만 더 채우면 완성이에요." : sp.fill >= 50 ? "50알 돌파! 벌써 절반을 넘었어요." : sp.fill >= 25 ? "25알 돌파! 좋은 출발이에요." : "";
   if (cheer) p.append(el("div", "cheer", cheer));
   const gl = el("div", "vleg"), s1 = el("span", "lg"), s2 = el("span", "lg");
-  s1.append(el("u", "kn"), "실천 하나에 한 알"); s2.append(el("u", "kt"), (BASIC ? "필타와 가정예배를 다 한 날은 금빛 알" : "세 가지를 다 한 날은 금빛 알")); gl.append(s1, s2);
-  p.append(gl, el("div", "sub", "달이 바뀌어도 이어서 채워요. 100알을 채워 한 송이를 완성하면 특별한 선물이 있어요."));
+  s1.append(el("u", "kn"), "실천 하나에 한 알"); s2.append(el("u", "kt"), "하루에 4알을 채운 날은 금빛 알"); gl.append(s1, s2);
+  p.append(gl, el("div", "sub", "말씀 필타는 하루 3번까지, 가정예배는 하루 1번 채워져요. 달이 바뀌어도 이어서 채우고, 100알로 한 송이를 완성하면 특별한 선물이 있어요."));
   return p;
 }
 function calPanel(name) {
