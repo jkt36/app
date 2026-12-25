@@ -169,6 +169,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .note{font-size:14px;font-weight:700;min-height:21px}
 .ok{color:var(--green)} .bad{color:#ff8d89}
 [hidden]{display:none!important}
+[data-basic] .nt,[data-basic] section[data-view="thanks"]{display:none!important}
 </style>
 </head>
 <body>
@@ -205,7 +206,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <div class="stt">올해 기록</div>
         <div class="stats" id="classStats"></div>
       </div>
-      <div class="panel grape vinep"></div>
+      <div class="panel grape vinep nt"></div>
       <div id="plan" style="display:flex;flex-direction:column;gap:18px"></div>
     </section>
 
@@ -268,7 +269,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         </div>
         <div class="tlist" id="tlist"></div>
       </div>
-      <div class="panel grape vinep"></div>
+      <div class="panel grape vinep nt"></div>
     </section>
 
     <!-- 구성원 -->
@@ -325,7 +326,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <button class="btn" id="bonusBtn" type="button">보너스 저장</button>
           <div class="note" id="bonusMsg"></div>
         </div>
-        <div class="panel">
+        <div class="panel nt">
           <h2>이번 주 말씀 정하기</h2>
           <div class="sub" id="vnow"></div>
           <input id="vref" placeholder="성경절 주소 (예: 시편 23:1)" aria-label="성경절 주소">
@@ -334,17 +335,17 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <button class="btn" id="vsetBtn" type="button">이번 주 말씀으로 저장</button>
           <div class="note" id="vsetMsg"></div>
         </div>
-        <div class="panel grape">
+        <div class="panel grape nt">
           <h2>포도송이 완성한 학생</h2>
           <div class="sub">100알을 채울 때마다 한 송이입니다. 선물 챙길 때 보세요.</div>
           <div id="glist" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
-        <div class="panel">
+        <div class="panel nt">
           <h2>감사노트 관리</h2>
           <div class="sub">감사라운지에 올라온 글입니다. 숨기면 앱에서 보이지 않고, 시트에는 남습니다.</div>
           <div class="tlist" id="alist"></div>
         </div>
-        <div class="panel">
+        <div class="panel nt">
           <h2>학생 비밀번호 초기화</h2>
           <div class="sub">비밀번호를 잊은 학생을 고르면, 그 학생이 다음에 넣는 번호가 새 비밀번호가 됩니다. 쓴 글은 그대로 남습니다.</div>
           <select id="rwho" aria-label="학생"></select>
@@ -359,7 +360,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <nav id="nav" hidden><div>
   <button type="button" data-go="home" aria-current="true">홈</button>
   <button type="button" data-go="me">내 기록</button>
-  <button type="button" data-go="thanks">감사</button>
+  <button type="button" data-go="thanks" class="nt">감사</button>
   <button type="button" data-go="people">구성원</button>
   <button type="button" data-go="steps">발자취</button>
   <button type="button" data-go="check">출석</button>
@@ -381,6 +382,7 @@ function call(fn, ...args) {
     .then(o => { if (!o.ok) throw (o.error || "오류가 났습니다."); return o.data; });
 }
 
+const NOTES = !document.documentElement.hasAttribute("data-basic");
 let D = null, PIN = "";
 
 function start() {
@@ -417,7 +419,7 @@ function stat(name) {
   });
   D.bonus.filter(b => b.name === name).forEach(b => { xp += b.pts; log.push({ date: b.date, what: b.what, pts: b.pts }); });
   const seen = { n: new Set(), t: new Set(), w: new Set() };
-  (D.marks || []).filter(m => m.name === name).forEach(m => {
+  (NOTES ? D.marks || [] : []).filter(m => m.name === name).forEach(m => {
     const k = kkey(m.kind), set = seen[k]; if (set.has(m.date)) return; set.add(m.date);
     const pts = k === "n" ? D.txp.note : k === "t" ? D.txp.typing : D.txp.worship;
     if (pts) { xp += pts; log.push({ date: m.date, what: KNAME[k], pts }); }
@@ -544,12 +546,12 @@ function drawMe(countW) {
   box.append(card(s, countW, true));
   const p1 = el("div", "panel"); p1.append(el("h2", "", "올해 기록"));
   const stats = el("div", "stats");
-  [["출석", t.count + "번"], ["믿음의 포도알", t.grapes + "알"], ["경험치", t.xp + ""]].forEach(([k, v]) => { const b = el("div"); b.append(el("b", "", v), k); stats.append(b); });
+  [["출석", t.count + "번"], ["믿음의 포도알", t.grapes + "알"], ["경험치", t.xp + ""]].filter(x => NOTES || x[0] !== "믿음의 포도알").forEach(([k, v]) => { const b = el("div"); b.append(el("b", "", v), k); stats.append(b); });
   p1.append(stats); box.append(p1);
-  box.append(myVine(name), calPanel(name));
+  if (NOTES) box.append(myVine(name), calPanel(name));
   const p2 = el("div", "panel"); p2.append(el("h2", "", "내 발자취"));
   const log = el("div", "log");
-  if (!t.log.length) log.append(el("div", "sub", "아직 기록이 없습니다. 첫 모임에서 만나요! 감사, 말씀 필타, 가정예배도 여기에 쌓입니다."));
+  if (!t.log.length) log.append(el("div", "sub", "아직 기록이 없습니다. 첫 모임에서 만나요!" + (NOTES ? " 감사, 말씀 필타, 가정예배도 여기에 쌓입니다." : "")));
   t.log.forEach(l => { const r = el("div"); r.append(el("span", "", md(l.date) + "  " + l.what), el("span", "p", "+" + l.pts)); log.append(r); });
   p2.append(log); box.append(p2);
 }
@@ -769,7 +771,7 @@ function showStudent(s) {
     if (!r.records.length) c.append(el("div", "sub", "아직 기록이 없습니다."));
     r.records.forEach(x => { const d = el("div", "rec"); d.append(el("small", "", md(x.date)), el("b", "", KNAME[kkey(x.kind)]), x.text ? " " + x.text : ""); c.append(d); });
     const close = el("button", "hb x", "닫기"); close.type = "button"; close.style.alignSelf = "flex-start"; close.onclick = () => { box.textContent = ""; };
-    box.append(a, b, myVine(s.name), c, close);
+    if (NOTES) box.append(a, b, myVine(s.name), c, close); else box.append(a, b, close);
   }).catch(e => { p.lastChild.className = "note bad"; p.lastChild.textContent = String(e); });
 }
 $("vsetBtn").addEventListener("click", () => {
