@@ -159,6 +159,9 @@ textarea{width:100%;min-height:96px;background:#0a0b0d;border:1px solid var(--li
 .rec small{color:var(--mute);margin-right:8px}
 .done{color:var(--green);font-weight:700;font-size:14px}
 .vine i.g{border:0;background:radial-gradient(circle at 32% 28%,#fff3c2,#f2b824 62%,#b17d00)}
+.vine i.sel{outline:2px solid var(--gold);outline-offset:1px}
+.gwho{text-align:center;font-size:14px;color:#e5d4ff;min-height:20px}
+.gwho b{color:var(--gold)}
 .vwrap{display:flex;align-items:flex-start;gap:8px}
 .vwrap .vine{flex:1;margin:4px 0}
 .minis{display:flex;flex-direction:column;align-items:center;gap:6px;flex:0 0 54px;padding-top:6px}
@@ -589,9 +592,13 @@ function acts(ym) {
 }
 const VROWS = [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 1];
 /* 포도송이 그림: list = 이 송이에 채워진 알들(true면 금빛), full = 이미 완성한 송이 수 */
-function vineEl(list, full) {
+function vineEl(list, full, info) {
   const wrap = el("div", "vwrap"), v = el("div", "vine"); v.append(el("div", "stem", "🌿")); let i = 0;
-  VROWS.forEach(c => { const r = el("div", "r"); for (let j = 0; j < c; j++) { const g = list[i++]; r.append(el("i", g === undefined ? "" : g ? "g" : "f")); } v.append(r); });
+  VROWS.forEach(c => { const r = el("div", "r"); for (let j = 0; j < c; j++) { const g = list[i], a = info && info[i]; i++; const b = el("i", g === undefined ? "" : g ? "g" : "f");
+    if (a) { b.style.cursor = "pointer"; b.tabIndex = 0; b.setAttribute("role", "button"); b.setAttribute("aria-label", a.name + " " + KNAME[a.k]);
+      const show = () => { v.querySelectorAll("i.sel").forEach(x => x.classList.remove("sel")); b.classList.add("sel"); const t = wrap.parentNode.querySelector(".gwho"); if (t) { t.textContent = ""; t.append(el("b", "", a.name), " · " + md(a.date) + " · " + KNAME[a.k]); } };
+      b.onclick = show; b.onkeydown = e => { if (e.key === "Enter") show(); }; }
+    r.append(b); } v.append(r); });
   wrap.append(v);
   if (full > 0) {
     const m = el("div", "minis");
@@ -608,11 +615,11 @@ function legend(a) {
 }
 /* 학생반이 이번 달 함께 맺은 포도송이 */
 function drawVine() {
-  const ym = D.today.slice(0, 7), a = acts(ym), sp = split(a.length);
+  const ym = D.today.slice(0, 7), a = acts(ym).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0), sp = split(a.length), cur = a.slice(sp.full * 100);
   document.querySelectorAll(".vinep").forEach(p => {
     p.textContent = "";
     const row = el("div", "vrow"); row.append(el("div", "big2", a.length + "알"), el("div", "sub", "이번 달 학생반이 함께 맺은 포도알"));
-    p.append(el("h2", "", Number(ym.slice(5)) + "월 학생반 믿음의 포도송이"), vineEl(new Array(sp.fill).fill(false), sp.full), row, legend(a),
+    p.append(el("h2", "", Number(ym.slice(5)) + "월 학생반 믿음의 포도송이"), vineEl(new Array(sp.fill).fill(false), sp.full, cur), el("div", "gwho", cur.length ? "포도알을 누르면 누구의 어떤 실천인지 보여요." : ""), row, legend(a),
       el("div", "sub", (BASIC ? "말씀 필타와 가정예배를" : "감사 한 줄, 말씀 필타, 가정예배를") + " 하나 실천할 때마다 학생반 포도알이 하나씩 익어요. 말씀 필타는 하루 3번까지 할 수 있어요. 100알이 차면 한 송이가 완성되고 새 송이가 시작됩니다."));
   });
 }
