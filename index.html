@@ -36,7 +36,7 @@ h3{font-size:17px}
 .mark{position:absolute;top:-24px;bottom:-28px;width:0;border-left:2px dashed var(--mute)}
 .mark.on{border-color:var(--gold)}
 .mark b{position:absolute;top:0;left:0;transform:translate(-50%,-4px);font-size:12px;color:var(--mute);white-space:nowrap}
-.mark span{position:absolute;bottom:0;left:0;transform:translate(-50%,6px);font-size:12px;color:var(--mute);white-space:nowrap}
+.mark span{display:none}
 .mark.on b,.mark.on span{color:var(--gold)}
 .msg{font-size:16px;font-weight:700}
 .msg em,.gold{font-style:normal;color:var(--gold)}
@@ -95,6 +95,12 @@ select,input{width:100%;background:#0a0b0d;color:var(--ink);border:1px solid var
 nav{position:fixed;left:0;right:0;bottom:0;background:#121318;border-top:1px solid var(--line);display:flex;justify-content:center}
 nav div{display:flex;width:100%;max-width:720px}
 nav button{flex:1;background:transparent;border:0;color:var(--mute);padding:14px 2px 16px;font-size:13px;cursor:pointer;border-top:3px solid transparent}
+.person{border-left:5px solid var(--gc,var(--line))}
+.gh{display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--gc,var(--mute));flex:none}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;color:#111;background:var(--gc,var(--mute))}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.stt{font-size:13px;font-weight:700;color:var(--gold);margin:6px 0 2px}
 nav button[aria-current="true"]{color:var(--ink);border-top-color:var(--red);font-weight:700}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .note{font-size:14px;font-weight:700;min-height:21px}
@@ -130,13 +136,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <div class="sub">매주 출석한 인원을 한 달 동안 더합니다. 그 합계로 만찬 메뉴가 정해집니다.</div>
       </div>
       <div class="panel">
-        <h2>우리 반 올해 기록</h2>
+        <h2>교문리 학생반 기록</h2>
+        <div class="stt">이번 달 기록</div>
+        <div class="stats" id="monthStats"></div>
+        <div class="stt">올해 기록</div>
         <div class="stats" id="classStats"></div>
       </div>
-      <div class="panel">
-        <h2>친구들 점수</h2>
-        <div class="grid" id="grid"></div>
-      </div>
+      <div id="plan" style="display:flex;flex-direction:column;gap:18px"></div>
     </section>
 
     <!-- 내 기록 -->
@@ -148,13 +154,20 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
       <div id="meBox" style="display:flex;flex-direction:column;gap:18px"></div>
     </section>
 
-    <!-- 일정 -->
-    <section data-view="plan" hidden style="display:flex;flex-direction:column;gap:18px" id="plan"></section>
 
     <!-- 구성원 -->
     <section data-view="people" hidden style="display:flex;flex-direction:column;gap:18px">
       <div class="panel"><h2>선생님</h2><div class="people" id="staff"></div></div>
-      <div class="panel"><h2>학생</h2><div id="students" style="display:flex;flex-direction:column;gap:14px"></div></div>
+      <div class="panel"><h2>학생</h2><div class="legend" id="legend"></div><div id="students" style="display:flex;flex-direction:column;gap:14px"></div></div>
+    </section>
+
+    <!-- 우리들의 발자취 -->
+    <section data-view="steps" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div class="panel">
+        <h2>우리들의 발자취</h2>
+        <div class="sub">한 주 한 주 함께한 걸음이 쌓입니다.</div>
+        <div class="grid" id="grid"></div>
+      </div>
     </section>
 
     <!-- 출석 체크(교사) -->
@@ -177,7 +190,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <div class="note" id="saveMsg"></div>
         </div>
         <div class="panel">
-          <h2>보너스 점수 주기</h2>
+          <h2>보너스 경험치 주기</h2>
           <select id="bwho" aria-label="학생"></select>
           <div class="row">
             <select id="bkind" aria-label="보너스 종류">
@@ -190,7 +203,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           </div>
           <div class="row" id="bcustom" hidden>
             <input id="bwhat" placeholder="내용" aria-label="보너스 내용">
-            <input id="bpts" inputmode="numeric" placeholder="점수" aria-label="보너스 점수">
+            <input id="bpts" inputmode="numeric" placeholder="경험치" aria-label="보너스 경험치">
           </div>
           <button class="btn" id="bonusBtn" type="button">보너스 저장</button>
           <div class="note" id="bonusMsg"></div>
@@ -203,8 +216,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <nav id="nav" hidden><div>
   <button type="button" data-go="home" aria-current="true">홈</button>
   <button type="button" data-go="me">내 기록</button>
-  <button type="button" data-go="plan">일정</button>
   <button type="button" data-go="people">구성원</button>
+  <button type="button" data-go="steps">발자취</button>
   <button type="button" data-go="check">출석 체크</button>
 </div></nav>
 
@@ -299,14 +312,19 @@ function render() {
     else msg.append(el("em", "", need + "명"), " 더 모이면 ", el("em", "", next.name), ro(next.name) + " 바뀝니다!");
   } else if (reached) msg.append("최고 메뉴 확정! 다 같이 ", el("em", "", reached.name), " 갑니다.");
 
-  /* 반 전체 올해 기록 */
-  const hd = heldDates(), cs = $("classStats"); cs.textContent = "";
-  const avg = hd.length ? Math.round(D.att.length / hd.length * 10) / 10 : 0;
-  const perDay = hd.map(d => D.att.filter(a => a.date === d).length);
-  [["모임", hd.length + "번"], ["평균 출석", avg + "명"], ["최고 출석", (perDay.length ? Math.max(...perDay) : 0) + "명"]]
-    .forEach(([t, v]) => { const b = el("div"); b.append(el("b", "", v), t); cs.append(b); });
+  /* 교문리 학생반 기록: 이번 달 · 올해 */
+  const statRow = (box, dates) => {
+    box.textContent = "";
+    const per = dates.map(d => D.att.filter(a => a.date === d).length), sum = per.reduce((a, b) => a + b, 0);
+    const avg = dates.length ? Math.round(sum / dates.length * 10) / 10 : 0;
+    [["모임", dates.length + "번"], ["평균 출석", avg + "명"], ["최고 출석", (per.length ? Math.max(...per) : 0) + "명"]]
+      .forEach(([t, v]) => { const b = el("div"); b.append(el("b", "", v), t); box.append(b); });
+  };
+  const hd = heldDates();
+  statRow($("monthStats"), hd.filter(d => d.startsWith(cm)));
+  statRow($("classStats"), hd.filter(d => d.startsWith(cm.slice(0, 4))));
 
-  /* 친구들 점수 */
+  /* 우리들의 발자취 */
   const me = store.get("me"), grid = $("grid"); grid.textContent = "";
   students().forEach(s => grid.append(card(s, countW, s.name === me)));
 
@@ -337,11 +355,13 @@ function render() {
   /* 구성원 */
   const staff = $("staff"); staff.textContent = "";
   D.members.filter(m => m.type !== "학생").forEach(m => staff.append(person(m)));
-  const sb = $("students"); sb.textContent = "";
+  const sb = $("students"); sb.textContent = ""; $("legend").textContent = "";
   [...new Set(students().map(s => s.grade))].forEach(g => {
     const box = el("div"); box.style.cssText = "display:flex;flex-direction:column;gap:8px";
     const list = el("div", "people"); students().filter(s => s.grade === g).forEach(m => list.append(person(m)));
-    box.append(el("h3", "", g + " · " + students().filter(s => s.grade === g).length + "명"), list); sb.append(box);
+    const h = el("h3", "gh"), dot = el("span", "dot"); dot.style.setProperty("--gc", gcolor(g));
+    h.append(dot, g + " · " + students().filter(s => s.grade === g).length + "명"); box.append(h, list); sb.append(box);
+    const chip = el("span", "chip", g); chip.style.setProperty("--gc", gcolor(g)); $("legend").append(chip);
   });
 
   drawCheck();
@@ -350,7 +370,8 @@ function render() {
 function card(s, countW, isMe) {
   const t = stat(s.name), c = el("div", "card" + (isMe ? " me" : ""));
   const top = el("div", "top"), left = el("div");
-  left.append(el("span", "name", s.name), " ", el("span", "sub", s.grade));
+  const gchip = el("span", "chip", s.grade); gchip.style.setProperty("--gc", gcolor(s.grade));
+  left.append(el("span", "name", s.name), " ", gchip);
   top.append(left, el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
   const bar = el("div", "xp"), inner = el("i"), lo = D.levels[t.li][0], hi = t.nxt ? t.nxt[0] : lo + 1;
   inner.style.width = Math.min(100, (t.xp - lo) / (hi - lo) * 100) + "%"; bar.append(inner);
@@ -363,21 +384,24 @@ function card(s, countW, isMe) {
 }
 function drawMe(countW) {
   const box = $("meBox"); box.textContent = "";
-  const name = $("who").value; if (!name) { box.append(el("div", "sub", "이름을 고르면 내 점수와 기록이 나옵니다. 한 번 고르면 다음부터는 자동으로 보입니다.")); return; }
+  const name = $("who").value; if (!name) { box.append(el("div", "sub", "이름을 고르면 내 기록이 나옵니다. 한 번 고르면 다음부터는 자동으로 보입니다.")); return; }
   const s = students().find(x => x.name === name), t = stat(name);
   box.append(card(s, countW, true));
   const p1 = el("div", "panel"); p1.append(el("h2", "", "올해 기록"));
   const stats = el("div", "stats");
   [["출석", t.count + "번"], ["최장 연속", t.best + "주"], ["경험치", t.xp + ""]].forEach(([k, v]) => { const b = el("div"); b.append(el("b", "", v), k); stats.append(b); });
   p1.append(stats); box.append(p1);
-  const p2 = el("div", "panel"); p2.append(el("h2", "", "점수 내역"));
+  const p2 = el("div", "panel"); p2.append(el("h2", "", "내 발자취"));
   const log = el("div", "log");
   if (!t.log.length) log.append(el("div", "sub", "아직 기록이 없습니다. 첫 모임에서 만나요!"));
   t.log.forEach(l => { const r = el("div"); r.append(el("span", "", md(l.date) + "  " + l.what), el("span", "p", "+" + l.pts)); log.append(r); });
   p2.append(log); box.append(p2);
 }
+const GC = { "중1": "#3ddc97", "중2": "#4aa8ff", "중3": "#b58cff", "고1": "#ffb020", "고2": "#ff6b9d", "고3": "#2fd3d3" };
+const GX = ["#3ddc97", "#4aa8ff", "#b58cff", "#ffb020", "#ff6b9d", "#2fd3d3", "#e6e06a"];
+function gcolor(g) { if (GC[g]) return GC[g]; const all = [...new Set(students().map(s => s.grade))]; return GX[Math.max(0, all.indexOf(g)) % GX.length]; }
 function person(m) {
-  const p = el("div", "person"); p.append(el("b", "", m.name));
+  const p = el("div", "person"); if (m.type === "학생") p.style.setProperty("--gc", gcolor(m.grade)); p.append(el("b", "", m.name));
   if (m.role) p.append(el("div", "r", m.role));
   if (m.intro) p.append(el("div", "i", m.intro));
   return p;
@@ -422,7 +446,7 @@ $("bkind").addEventListener("change", () => { $("bcustom").hidden = $("bkind").v
 $("bonusBtn").addEventListener("click", () => {
   const k = $("bkind").value, what = k ? k.split("|")[0] : $("bwhat").value.trim(), pts = Number(k ? k.split("|")[1] : $("bpts").value);
   const m = $("bonusMsg"), name = $("bwho").value, date = $("cdate").value;
-  if (!what || !pts) { m.className = "note bad"; m.textContent = "내용과 점수를 넣어 주세요."; return; }
+  if (!what || !pts) { m.className = "note bad"; m.textContent = "내용과 경험치를 넣어 주세요."; return; }
   const btn = $("bonusBtn"); btn.disabled = true;
   call("addBonus", PIN, date, name, what, pts).then(() => call("getData", store.get("code"))).then(d => {
     D = d; render(); $("cdate").value = date; drawPicks(); $("bwho").value = name;
