@@ -148,6 +148,16 @@ textarea{width:100%;min-height:96px;background:#0a0b0d;border:1px solid var(--li
 .vbox{background:#0a0b0d;border:1px solid #4a3566;border-radius:10px;padding:12px;line-height:1.7;user-select:none;-webkit-user-select:none}
 .vbox b{display:block;color:#d3b4ff;font-size:13px}
 .done{color:var(--green);font-weight:700;font-size:14px}
+.vine i.g{border:0;background:radial-gradient(circle at 32% 28%,#fff3c2,#f2b824 62%,#b17d00)}
+.vwrap{display:flex;align-items:flex-start;gap:8px}
+.vwrap .vine{flex:1;margin:4px 0}
+.minis{display:flex;flex-direction:column;align-items:center;gap:6px;flex:0 0 54px;padding-top:6px}
+.minis .mc{display:flex;flex-direction:column;align-items:center}
+.minis .mc .r{display:flex;justify-content:center;margin-top:-1px}
+.minis .mc i{width:8px;height:8px;border-radius:50%;margin:0 .5px;background:radial-gradient(circle at 32% 28%,#e5ccfa,#8b5fb3 65%,#5a3482)}
+.minis .mc s{font-size:10px;line-height:1;text-decoration:none}
+.minis small{white-space:nowrap;font-size:11px;color:#d3b4ff;text-align:center;line-height:1.3}
+.cheer{text-align:center;color:var(--gold);font-weight:700}
 .vrow .big2{font-family:var(--display);font-size:40px;line-height:1;color:#d3b4ff}
 nav button[aria-current="true"]{color:var(--ink);border-top-color:var(--red);font-weight:700}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -242,7 +252,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <button class="btn gp" id="wBtn" type="button">가정예배 드렸어요</button>
           <div class="note" id="wMsg"></div>
         </div>
-        <div id="tcal"></div>
+        <div id="tcal" style="display:flex;flex-direction:column;gap:18px"></div>
         <button class="hb x" id="tlogout" type="button" style="align-self:flex-start">다른 이름으로 바꾸기</button>
       </div>
       <div class="panel">
@@ -314,6 +324,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <textarea id="vbody" maxlength="600" placeholder="본문을 그대로 넣어 주세요. 학생이 이 글을 따라 칩니다." aria-label="성경절 본문"></textarea>
           <button class="btn" id="vsetBtn" type="button">이번 주 말씀으로 저장</button>
           <div class="note" id="vsetMsg"></div>
+        </div>
+        <div class="panel grape">
+          <h2>포도송이 완성한 학생</h2>
+          <div class="sub">100알을 채울 때마다 한 송이입니다. 선물 챙길 때 보세요.</div>
+          <div id="glist" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
         <div class="panel">
           <h2>감사노트 관리</h2>
@@ -521,7 +536,7 @@ function drawMe(countW) {
   const stats = el("div", "stats");
   [["출석", t.count + "번"], ["믿음의 포도알", t.grapes + "알"], ["경험치", t.xp + ""]].forEach(([k, v]) => { const b = el("div"); b.append(el("b", "", v), k); stats.append(b); });
   p1.append(stats); box.append(p1);
-  box.append(calPanel(name));
+  box.append(myVine(name), calPanel(name));
   const p2 = el("div", "panel"); p2.append(el("h2", "", "내 발자취"));
   const log = el("div", "log");
   if (!t.log.length) log.append(el("div", "sub", "아직 기록이 없습니다. 첫 모임에서 만나요! 감사, 말씀 필타, 가정예배도 여기에 쌓입니다."));
@@ -552,19 +567,52 @@ function acts(ym) {
   (D.marks || []).forEach(m => { if (ym && !m.date.startsWith(ym)) return; const k = kkey(m.kind), id = m.name + "|" + m.date + "|" + k; if (!seen.has(id)) { seen.add(id); out.push({ name: m.name, date: m.date, k }); } });
   return out;
 }
+const VROWS = [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 1];
+/* 포도송이 그림: list = 이 송이에 채워진 알들(true면 금빛), full = 이미 완성한 송이 수 */
+function vineEl(list, full) {
+  const wrap = el("div", "vwrap"), v = el("div", "vine"); v.append(el("div", "stem", "🌿")); let i = 0;
+  VROWS.forEach(c => { const r = el("div", "r"); for (let j = 0; j < c; j++) { const g = list[i++]; r.append(el("i", g === undefined ? "" : g ? "g" : "f")); } v.append(r); });
+  wrap.append(v);
+  if (full > 0) {
+    const m = el("div", "minis");
+    for (let k = 0; k < Math.min(full, 5); k++) { const mc = el("div", "mc"); mc.append(el("s", "", "🌿")); [4, 3, 2, 1].forEach(c => { const r = el("div", "r"); for (let j = 0; j < c; j++) r.append(el("i")); mc.append(r); }); m.append(mc); }
+    m.append(el("small", "", "완성 " + full + "송이")); wrap.append(m);
+  }
+  return wrap;
+}
+function split(n) { const full = n > 0 && n % 100 === 0 ? n / 100 - 1 : Math.floor(n / 100); return { full, fill: n - full * 100, done: Math.floor(n / 100) }; }
+function legend(a) {
+  const leg = el("div", "vleg"), cnt = k => a.filter(x => x.k === k).length;
+  [["n", "kn"], ["t", "kt"], ["w", "kw"]].forEach(([k, c]) => { const s = el("span", "lg"); s.append(el("u", c), KNAME[k] + " ", el("b", "", cnt(k) + "번")); leg.append(s); });
+  return leg;
+}
+/* 학생반이 이번 달 함께 맺은 포도송이 */
 function drawVine() {
-  const ym = D.today.slice(0, 7), a = acts(ym), n = a.length, rows = [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 1];
-  const full = Math.floor(n / 100), fill = n > 0 && n % 100 === 0 ? 100 : n % 100, cnt = k => a.filter(x => x.k === k).length;
+  const ym = D.today.slice(0, 7), a = acts(ym), sp = split(a.length);
   document.querySelectorAll(".vinep").forEach(p => {
     p.textContent = "";
-    const v = el("div", "vine"); v.append(el("div", "stem", "🌿")); let i = 0;
-    rows.forEach(c => { const r = el("div", "r"); for (let j = 0; j < c; j++) r.append(el("i", i++ < fill ? "f" : "")); v.append(r); });
-    const row = el("div", "vrow"); row.append(el("div", "big2", fill + "알"), el("div", "sub", "/ 100알" + (full && fill < 100 ? " · 완성한 송이 " + full + "개" : "")));
-    const leg = el("div", "vleg");
-    [["n", "kn"], ["t", "kt"], ["w", "kw"]].forEach(([k, c]) => { const s = el("span", "lg"); s.append(el("u", c), KNAME[k] + " ", el("b", "", cnt(k) + "번")); leg.append(s); });
-    p.append(el("h2", "", Number(ym.slice(5)) + "월 믿음의 포도송이"), v, row, leg,
-      el("div", "sub", fill >= 100 ? "한 송이 완성! 함께 감사해요." : "감사 한 줄, 말씀 필타, 가정예배를 하나 실천할 때마다 학생반 포도알이 하나씩 익어요."));
+    const row = el("div", "vrow"); row.append(el("div", "big2", a.length + "알"), el("div", "sub", "이번 달 학생반이 함께 맺은 포도알"));
+    p.append(el("h2", "", Number(ym.slice(5)) + "월 학생반 믿음의 포도송이"), vineEl(new Array(sp.fill).fill(false), sp.full), row, legend(a),
+      el("div", "sub", "감사 한 줄, 말씀 필타, 가정예배를 하나 실천할 때마다 학생반 포도알이 하나씩 익어요. 100알이 차면 한 송이가 완성되고 새 송이가 시작됩니다."));
   });
+}
+/* 개인 포도송이: 달 구분 없이 이어서 채움. 세 가지를 다 한 날의 알은 금빛 */
+function myGrapes(name) {
+  const mine = acts().filter(x => x.name === name).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0), per = {};
+  mine.forEach(x => { per[x.date] = (per[x.date] || 0) + 1; });
+  return mine.map(x => per[x.date] >= 3);
+}
+function myVine(name) {
+  const g = myGrapes(name), sp = split(g.length), p = el("div", "panel grape");
+  const row = el("div", "vrow"); row.append(el("div", "big2", sp.fill + "알"), el("div", "sub", "/ 100알"));
+  p.append(el("h2", "", name + "의 믿음의 포도송이"), vineEl(g.slice(sp.full * 100), sp.full), row);
+  const left = 100 - sp.fill;
+  const cheer = sp.fill === 100 ? "송이 완성! 선생님께 알려 주세요. 선물이 기다려요." : sp.fill >= 75 ? "75알 돌파! 이제 " + left + "알만 더 채우면 완성이에요." : sp.fill >= 50 ? "50알 돌파! 벌써 절반을 넘었어요." : sp.fill >= 25 ? "25알 돌파! 좋은 출발이에요." : "";
+  if (cheer) p.append(el("div", "cheer", cheer));
+  const gl = el("div", "vleg"), s1 = el("span", "lg"), s2 = el("span", "lg");
+  s1.append(el("u", "kn"), "실천 하나에 한 알"); s2.append(el("u", "kt"), "세 가지를 다 한 날은 금빛 알"); gl.append(s1, s2);
+  p.append(gl, el("div", "sub", "달이 바뀌어도 이어서 채워요. 100알을 채워 한 송이를 완성하면 특별한 선물이 있어요."));
+  return p;
 }
 function calPanel(name) {
   const p = el("div", "panel grape"), base = new Date(D.today + "T00:00:00"), f = new Date(base.getFullYear(), base.getMonth() + CALM, 1);
@@ -624,7 +672,7 @@ function drawThanks() {
     const td = doneToday("t"); $("vform").hidden = td || !D.verse;
     if (td) { $("vMsg").className = "done"; $("vMsg").textContent = "오늘 말씀 필타 완료! 내일 또 만나요."; } else if ($("vMsg").className === "done") { $("vMsg").className = "note"; $("vMsg").textContent = ""; }
     const wd = doneToday("w"); $("wBtn").disabled = wd; $("wBtn").textContent = wd ? "오늘 가정예배 완료" : "가정예배 드렸어요";
-    const tc = $("tcal"); tc.textContent = ""; tc.append(calPanel(TME.name));
+    const tc = $("tcal"); tc.textContent = ""; tc.append(myVine(TME.name), calPanel(TME.name));
   }
   document.querySelectorAll("#ttab button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === TTAB ? "true" : "false"));
   const list = $("tlist"); list.textContent = "";
@@ -639,6 +687,10 @@ function drawThanks() {
   }
 }
 function drawAdmin() {
+  const gl = $("glist"); gl.textContent = "";
+  const rows = D.members.map(m => ({ name: m.name, n: myGrapes(m.name).length })).filter(r => r.n > 0).sort((x, y) => y.n - x.n);
+  if (!rows.length) gl.append(el("div", "sub", "아직 포도알이 없습니다."));
+  rows.forEach(r => { const d = el("div"); d.append(el("b", "", r.name), " " + (r.n >= 100 ? "완성 " + Math.floor(r.n / 100) + "송이 · " : "") + "지금까지 " + r.n + "알"); if (r.n >= 100) d.style.color = "var(--gold)"; gl.append(d); });
   const a = $("alist"); a.textContent = "";
   if (!D.thanks.length) a.append(el("div", "sub", "올라온 글이 없습니다."));
   D.thanks.forEach(t => a.append(noteCard(t, "admin")));
