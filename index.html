@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>교문리 학생반</title>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e0f12; --panel:#181a20; --line:#2a2d36;
+  --ink:#f4f1ea; --mute:#9a9ca6;
+  --red:#e5322d; --gold:#ffc83d; --green:#3ecf7a;
+  --display:"Do Hyeon","IBM Plex Sans KR",sans-serif;
+  --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 96px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0}
+h1{font-size:26px}
+h2{font-size:20px;color:var(--gold)}
+h3{font-size:17px}
+.sub{color:var(--mute);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.score{border-color:var(--red)}
+.ans{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ans b{font-family:var(--display);font-weight:400;font-size:34px;line-height:1.1;color:var(--gold)}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pct{font-family:var(--display);font-size:52px;line-height:1;color:var(--red)}
+.pct small{font-size:26px}
+.gauge{position:relative;height:26px;background:#0a0b0d;border:1px solid var(--line);border-radius:99px;margin:26px 0 30px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#8e1b18,var(--red));min-width:6px}
+.mark{position:absolute;top:-24px;bottom:-28px;width:0;border-left:2px dashed var(--mute)}
+.mark.on{border-color:var(--gold)}
+.mark b{position:absolute;top:0;left:0;transform:translate(-50%,-4px);font-size:12px;color:var(--mute);white-space:nowrap}
+.mark span{position:absolute;bottom:0;left:0;transform:translate(-50%,6px);font-size:12px;color:var(--mute);white-space:nowrap}
+.mark.on b,.mark.on span{color:var(--gold)}
+.msg{font-size:16px;font-weight:700}
+.msg em,.gold{font-style:normal;color:var(--gold)}
+.rewards{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.rw{border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center;color:var(--mute);font-size:12px}
+.rw b{display:block;font-family:var(--display);font-weight:400;font-size:17px;color:var(--ink)}
+.rw.on{border-color:var(--gold);background:#2a220a}
+.rw.on b{color:var(--gold)}
+.weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.wk{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.wk .d{font-family:var(--display);font-size:20px}
+.wk .a{font-size:13px}
+.wk .n{font-size:12px;font-weight:700;color:var(--green)}
+.wk.next{border-color:var(--red)}
+.wk.next .n{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card.me{border-color:var(--gold)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name{font-family:var(--display);font-size:22px}
+.lv{font-size:12px;font-weight:700;color:#1a1300;background:var(--gold);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.xp{height:8px;background:#0a0b0d;border-radius:99px;overflow:hidden}
+.xp i{display:block;height:100%;background:var(--gold)}
+.xpt{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.stamps{display:flex;gap:6px}
+.st{flex:1;aspect-ratio:1;max-width:44px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-size:11px;color:var(--mute)}
+.st.in{border:2px solid var(--red);background:var(--red);color:#fff;font-weight:700}
+.st.out{border-style:solid;color:#555a66}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{font-size:11px;border-radius:6px;padding:1px 7px;background:#23262f}
+.tags .hot{background:#3a1513;color:#ff8d89}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats div{border:1px solid var(--line);border-radius:10px;padding:10px 4px;font-size:12px;color:var(--mute)}
+.stats b{display:block;font-family:var(--display);font-weight:400;font-size:24px;color:var(--ink)}
+.log{display:flex;flex-direction:column}
+.log div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.log div:last-child{border-bottom:0}
+.log .p{color:var(--gold);font-weight:700;white-space:nowrap}
+select,input,button{font:inherit}
+select,input{width:100%;background:#0a0b0d;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.btn{background:var(--red);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:120px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pick{border:1px solid var(--line);border-radius:10px;padding:12px 6px;text-align:center;background:transparent;color:var(--ink);cursor:pointer}
+.pick small{display:block;color:var(--mute);font-size:11px}
+.pick[aria-pressed="true"]{background:var(--red);border-color:var(--red);font-weight:700}
+.pick[aria-pressed="true"] small{color:#ffd9d7}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.person{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.person b{font-family:var(--display);font-weight:400;font-size:19px}
+.person .r{font-size:12px;color:var(--gold)}
+.person .i{font-size:13px;color:var(--mute)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#121318;border-top:1px solid var(--line);display:flex;justify-content:center}
+nav div{display:flex;width:100%;max-width:720px}
+nav button{flex:1;background:transparent;border:0;color:var(--mute);padding:14px 2px 16px;font-size:13px;cursor:pointer;border-top:3px solid transparent}
+nav button[aria-current="true"]{color:var(--ink);border-top-color:var(--red);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.note{font-size:14px;font-weight:700;min-height:21px}
+.ok{color:var(--green)} .bad{color:#ff8d89}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="sub" id="month">불러오는 중…</div>
+    <h1>교문리 학생반</h1>
+  </header>
+
+  <section id="gate" class="panel" hidden>
+    <h2>입장 코드</h2>
+    <div class="sub">선생님께 받은 번호를 넣어 주세요. 한 번만 넣으면 됩니다.</div>
+    <input id="code" inputmode="numeric" autocomplete="off" aria-label="입장 코드">
+    <button class="btn" id="codeBtn" type="button">들어가기</button>
+    <div class="note bad" id="codeMsg"></div>
+  </section>
+
+  <main id="views" hidden>
+    <!-- 홈 -->
+    <section data-view="home" style="display:flex;flex-direction:column;gap:18px">
+      <div class="panel score">
+        <h2 id="feasth">학생반 만찬 메뉴는?</h2>
+        <div class="ans"><span class="sub">지금까지의 답</span><b id="ans"></b></div>
+        <div class="big"><div class="pct" id="total"></div><div class="sub" id="left"></div></div>
+        <div class="gauge" id="gauge"><div class="fill" id="fill"></div></div>
+        <div class="msg" id="msg"></div>
+        <div class="rewards" id="rewards"></div>
+        <div class="sub">매주 출석한 인원을 한 달 동안 더합니다. 그 합계로 만찬 메뉴가 정해집니다.</div>
+      </div>
+      <div class="panel">
+        <h2>우리 반 올해 기록</h2>
+        <div class="stats" id="classStats"></div>
+      </div>
+      <div class="panel">
+        <h2>친구들 점수</h2>
+        <div class="grid" id="grid"></div>
+      </div>
+    </section>
+
+    <!-- 내 기록 -->
+    <section data-view="me" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div class="panel">
+        <h2>내 기록</h2>
+        <select id="who" aria-label="내 이름 고르기"></select>
+      </div>
+      <div id="meBox" style="display:flex;flex-direction:column;gap:18px"></div>
+    </section>
+
+    <!-- 일정 -->
+    <section data-view="plan" hidden style="display:flex;flex-direction:column;gap:18px" id="plan"></section>
+
+    <!-- 구성원 -->
+    <section data-view="people" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div class="panel"><h2>선생님</h2><div class="people" id="staff"></div></div>
+      <div class="panel"><h2>학생</h2><div id="students" style="display:flex;flex-direction:column;gap:14px"></div></div>
+    </section>
+
+    <!-- 출석 체크(교사) -->
+    <section data-view="check" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div class="panel" id="pinBox">
+        <h2>출석 체크 (선생님용)</h2>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="교사 비밀번호" aria-label="교사 비밀번호">
+        <button class="btn" id="pinBtn" type="button">확인</button>
+        <div class="note bad" id="pinMsg"></div>
+      </div>
+      <div id="checkBox" hidden style="display:flex;flex-direction:column;gap:18px">
+        <div class="panel">
+          <h2>출석 체크</h2>
+          <select id="cdate" aria-label="모임 날짜"></select>
+          <div class="sub">온 학생의 이름을 누르세요. 다시 누르면 취소됩니다.</div>
+          <div class="picks" id="picks"></div>
+          <div class="row">
+            <button class="btn" id="saveBtn" type="button">출석 저장</button>
+          </div>
+          <div class="note" id="saveMsg"></div>
+        </div>
+        <div class="panel">
+          <h2>보너스 점수 주기</h2>
+          <select id="bwho" aria-label="학생"></select>
+          <div class="row">
+            <select id="bkind" aria-label="보너스 종류">
+              <option value="성경 인물 발표|20">성경 인물 발표 +20</option>
+              <option value="친구 초대|30">친구 초대 +30</option>
+              <option value="감사노트|10">감사노트 +10</option>
+              <option value="봉사|10">봉사 +10</option>
+              <option value="">직접 입력</option>
+            </select>
+          </div>
+          <div class="row" id="bcustom" hidden>
+            <input id="bwhat" placeholder="내용" aria-label="보너스 내용">
+            <input id="bpts" inputmode="numeric" placeholder="점수" aria-label="보너스 점수">
+          </div>
+          <button class="btn" id="bonusBtn" type="button">보너스 저장</button>
+          <div class="note" id="bonusMsg"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav id="nav" hidden><div>
+  <button type="button" data-go="home" aria-current="true">홈</button>
+  <button type="button" data-go="me">내 기록</button>
+  <button type="button" data-go="plan">일정</button>
+  <button type="button" data-go="people">구성원</button>
+  <button type="button" data-go="check">출석 체크</button>
+</div></nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+const md = d => { const p = d.split("-"); return Number(p[1]) + "/" + Number(p[2]); };
+const ro = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; const j = c >= 0 && c < 11172 ? c % 28 : 0; return j === 0 || j === 8 ? "로" : "으로"; };
+
+/* 서버 호출. 자료는 구글 앱스 스크립트(선생님 계정)에서 가져옵니다. */
+const API_URL = "https://script.google.com/macros/s/AKfycbygJJNAvEK-rcJ-X3HzvwV0XSbu0Ao_jLHuPVxLk-PhNYsbcKamARzqWiSDvkkBfLPC/exec";
+function call(fn, ...args) {
+  return fetch(API_URL, { method: "POST", credentials: "omit", redirect: "follow",
+    headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn, args }) })
+    .then(r => r.json())
+    .then(o => { if (!o.ok) throw (o.error || "오류가 났습니다."); return o.data; });
+}
+
+let D = null, PIN = "";
+
+function start() {
+  call("getData", store.get("code")).then(d => {
+    if (d.locked) { $("gate").hidden = false; $("month").textContent = ""; return; }
+    D = d; $("gate").hidden = true; $("views").hidden = false; $("nav").hidden = false; render();
+  }).catch(e => { $("month").textContent = "불러오지 못했습니다. 잠시 후 다시 열어 주세요. (" + e + ")"; });
+}
+$("codeBtn").addEventListener("click", () => {
+  store.set("code", $("code").value.trim());
+  call("getData", store.get("code")).then(d => {
+    if (d.locked) { $("codeMsg").textContent = "번호가 맞지 않습니다."; return; }
+    D = d; $("gate").hidden = true; $("views").hidden = false; $("nav").hidden = false; render();
+  }).catch(e => { $("codeMsg").textContent = e; });
+});
+
+/* ───── 계산 ───── */
+function students() { return D.members.filter(m => m.type === "학생"); }
+function curMonth() {
+  const months = [...new Set(D.schedule.map(s => s.date.slice(0, 7)))];
+  const now = D.today.slice(0, 7);
+  return months.includes(now) ? now : (months.find(m => m > now) || months[months.length - 1] || now);
+}
+function heldDates() { return [...new Set(D.att.map(a => a.date))].sort(); }
+function stat(name) {
+  const mine = new Set(D.att.filter(a => a.name === name).map(a => a.date));
+  let xp = 0, run = 0, best = 0; const log = [];
+  heldDates().forEach(d => {
+    if (mine.has(d)) {
+      xp += D.xp.att; run++; log.push({ date: d, what: "출석", pts: D.xp.att });
+      if (D.xp.streak && run % 3 === 0) { xp += D.xp.streak; log.push({ date: d, what: "3주 연속 출석", pts: D.xp.streak }); }
+    } else run = 0;
+    best = Math.max(best, run);
+  });
+  D.bonus.filter(b => b.name === name).forEach(b => { xp += b.pts; log.push({ date: b.date, what: b.what, pts: b.pts }); });
+  log.sort((a, b) => a.date < b.date ? 1 : -1);
+  let li = 0; D.levels.forEach((l, i) => { if (xp >= l[0]) li = i; });
+  return { xp, run, best, count: mine.size, li, nxt: D.levels[li + 1], log, mine };
+}
+
+/* ───── 그리기 ───── */
+function render() {
+  const cm = curMonth(), mNum = Number(cm.slice(5));
+  $("month").textContent = cm.slice(0, 4) + "년 " + mNum + "월";
+  const weeks = D.schedule.filter(s => s.date.startsWith(cm));
+  const countW = weeks.filter(w => !w.feast);
+  const held = new Set(heldDates());
+  const total = D.att.filter(a => countW.some(w => w.date === a.date)).length;
+  const leftN = countW.filter(w => !held.has(w.date)).length;
+  const n = students().length;
+
+  /* 만찬 */
+  const feast = weeks.find(w => w.feast);
+  $("feasth").textContent = (feast ? md(feast.date).replace("/", "월 ") + "일 " : mNum + "월 ") + "학생반 만찬 메뉴는?";
+  $("total").textContent = ""; $("total").append(String(total), el("small", "", "명"));
+  $("left").textContent = "이번 달 출석 합계 · 남은 모임 " + leftN + "번";
+  const scale = Math.max(1, ...D.rewards.map(r => r.goal)) * 1.1;
+  $("fill").style.width = Math.min(100, total / scale * 100) + "%";
+  $("gauge").querySelectorAll(".mark").forEach(x => x.remove()); $("rewards").textContent = "";
+  let reached = null, next = null;
+  D.rewards.forEach(r => {
+    const on = total >= r.goal; if (on) reached = r; else if (!next) next = r;
+    const m = el("div", "mark" + (on ? " on" : "")); m.style.left = r.goal / scale * 100 + "%";
+    m.append(el("b", "", r.goal + "명"), el("span", "", r.name)); $("gauge").append(m);
+    const box = el("div", "rw" + (on ? " on" : "")); box.append(el("b", "", r.name), on ? "확보" : (r.goal - total) + "명 더"); $("rewards").append(box);
+  });
+  $("ans").textContent = reached ? reached.name : "아직 미정";
+  const msg = $("msg"); msg.textContent = "";
+  if (next) {
+    const need = next.goal - total;
+    if (leftN === 1 && need <= n) msg.append("다음 주 ", el("em", "", need + "명"), "만 오면 ", el("em", "", next.name), ro(next.name) + " 바뀝니다!");
+    else if (leftN > 1 && need <= n * leftN) msg.append("남은 " + leftN + "주 동안 매주 ", el("em", "", Math.ceil(need / leftN) + "명"), "씩 오면 ", el("em", "", next.name), ro(next.name) + " 바뀝니다!");
+    else msg.append(el("em", "", need + "명"), " 더 모이면 ", el("em", "", next.name), ro(next.name) + " 바뀝니다!");
+  } else if (reached) msg.append("최고 메뉴 확정! 다 같이 ", el("em", "", reached.name), " 갑니다.");
+
+  /* 반 전체 올해 기록 */
+  const hd = heldDates(), cs = $("classStats"); cs.textContent = "";
+  const avg = hd.length ? Math.round(D.att.length / hd.length * 10) / 10 : 0;
+  const perDay = hd.map(d => D.att.filter(a => a.date === d).length);
+  [["모임", hd.length + "번"], ["평균 출석", avg + "명"], ["최고 출석", (perDay.length ? Math.max(...perDay) : 0) + "명"]]
+    .forEach(([t, v]) => { const b = el("div"); b.append(el("b", "", v), t); cs.append(b); });
+
+  /* 친구들 점수 */
+  const me = store.get("me"), grid = $("grid"); grid.textContent = "";
+  students().forEach(s => grid.append(card(s, countW, s.name === me)));
+
+  /* 내 기록 */
+  const who = $("who"); who.textContent = ""; who.append(new Option("이름을 골라 주세요", ""));
+  students().forEach(s => who.append(new Option(s.name + " (" + s.grade + ")", s.name)));
+  who.value = students().some(s => s.name === me) ? me : ""; drawMe(countW);
+  who.onchange = () => { store.set("me", who.value); render(); };
+
+  /* 일정 */
+  const plan = $("plan"); plan.textContent = "";
+  const nextDate = D.schedule.map(s => s.date).find(d => d >= D.today);
+  [...new Set(D.schedule.map(s => s.date.slice(0, 7)))].filter(m => m >= cm).slice(0, 3).forEach(m => {
+    const p = el("div", "panel"); p.append(el("h2", "", Number(m.slice(5)) + "월 모임"));
+    const g = el("div", "weeks");
+    D.schedule.filter(s => s.date.startsWith(m)).forEach(w => {
+      const box = el("div", "wk" + (w.date === nextDate ? " next" : ""));
+      box.append(el("div", "d", md(w.date)), el("div", "a", w.act));
+      if (w.memo) box.append(el("div", "sub", w.memo));
+      if (held.has(w.date)) box.append(el("div", "n", D.att.filter(a => a.date === w.date).length + "명 출석"));
+      else if (w.date === nextDate) box.append(el("div", "n", "다음 모임"));
+      g.append(box);
+    });
+    p.append(g); plan.append(p);
+  });
+  const note = el("div", "sub", "매주 안식일 오후 5시, 청소년교회에서 모입니다. 일정은 바뀔 수 있습니다."); plan.append(note);
+
+  /* 구성원 */
+  const staff = $("staff"); staff.textContent = "";
+  D.members.filter(m => m.type !== "학생").forEach(m => staff.append(person(m)));
+  const sb = $("students"); sb.textContent = "";
+  [...new Set(students().map(s => s.grade))].forEach(g => {
+    const box = el("div"); box.style.cssText = "display:flex;flex-direction:column;gap:8px";
+    const list = el("div", "people"); students().filter(s => s.grade === g).forEach(m => list.append(person(m)));
+    box.append(el("h3", "", g + " · " + students().filter(s => s.grade === g).length + "명"), list); sb.append(box);
+  });
+
+  drawCheck();
+}
+
+function card(s, countW, isMe) {
+  const t = stat(s.name), c = el("div", "card" + (isMe ? " me" : ""));
+  const top = el("div", "top"), left = el("div");
+  left.append(el("span", "name", s.name), " ", el("span", "sub", s.grade));
+  top.append(left, el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
+  const bar = el("div", "xp"), inner = el("i"), lo = D.levels[t.li][0], hi = t.nxt ? t.nxt[0] : lo + 1;
+  inner.style.width = Math.min(100, (t.xp - lo) / (hi - lo) * 100) + "%"; bar.append(inner);
+  const xpt = el("div", "xpt"); xpt.append(el("span", "", t.xp + " XP"), el("span", "", t.nxt ? t.nxt[1] + "까지 " + (t.nxt[0] - t.xp) : "최고 레벨"));
+  const st = el("div", "stamps"), held = new Set(heldDates());
+  countW.forEach(w => st.append(el("div", "st" + (t.mine.has(w.date) ? " in" : held.has(w.date) ? " out" : ""), t.mine.has(w.date) ? "출석" : md(w.date))));
+  c.append(top, bar, xpt, st);
+  if (t.run >= 2) { const tg = el("div", "tags"); tg.append(el("span", "hot", t.run + "주 연속")); c.append(tg); }
+  return c;
+}
+function drawMe(countW) {
+  const box = $("meBox"); box.textContent = "";
+  const name = $("who").value; if (!name) { box.append(el("div", "sub", "이름을 고르면 내 점수와 기록이 나옵니다. 한 번 고르면 다음부터는 자동으로 보입니다.")); return; }
+  const s = students().find(x => x.name === name), t = stat(name);
+  box.append(card(s, countW, true));
+  const p1 = el("div", "panel"); p1.append(el("h2", "", "올해 기록"));
+  const stats = el("div", "stats");
+  [["출석", t.count + "번"], ["최장 연속", t.best + "주"], ["경험치", t.xp + ""]].forEach(([k, v]) => { const b = el("div"); b.append(el("b", "", v), k); stats.append(b); });
+  p1.append(stats); box.append(p1);
+  const p2 = el("div", "panel"); p2.append(el("h2", "", "점수 내역"));
+  const log = el("div", "log");
+  if (!t.log.length) log.append(el("div", "sub", "아직 기록이 없습니다. 첫 모임에서 만나요!"));
+  t.log.forEach(l => { const r = el("div"); r.append(el("span", "", md(l.date) + "  " + l.what), el("span", "p", "+" + l.pts)); log.append(r); });
+  p2.append(log); box.append(p2);
+}
+function person(m) {
+  const p = el("div", "person"); p.append(el("b", "", m.name));
+  if (m.role) p.append(el("div", "r", m.role));
+  if (m.intro) p.append(el("div", "i", m.intro));
+  return p;
+}
+
+/* ───── 출석 체크(교사) ───── */
+$("pinBtn").addEventListener("click", () => {
+  const v = $("pin").value.trim(); $("pinMsg").textContent = "";
+  call("checkPin", v).then(() => { PIN = v; $("pinBox").hidden = true; $("checkBox").hidden = false; drawCheck(); })
+    .catch(e => { $("pinMsg").textContent = e; });
+});
+function drawCheck() {
+  if (!PIN) return;
+  const sel = $("cdate"), keep = sel.value; sel.textContent = "";
+  D.schedule.forEach(s => sel.append(new Option(md(s.date) + "  " + s.act, s.date)));
+  const past = D.schedule.map(s => s.date).filter(d => d <= D.today);
+  sel.value = keep || past[past.length - 1] || (D.schedule[0] && D.schedule[0].date) || "";
+  sel.onchange = drawPicks; drawPicks();
+  const bw = $("bwho"); bw.textContent = ""; students().forEach(s => bw.append(new Option(s.name + " (" + s.grade + ")", s.name)));
+}
+function drawPicks() {
+  const date = $("cdate").value, here = new Set(D.att.filter(a => a.date === date).map(a => a.name)), box = $("picks"); box.textContent = "";
+  students().forEach(s => {
+    const b = el("button", "pick"); b.type = "button"; b.dataset.name = s.name; b.setAttribute("aria-pressed", here.has(s.name) ? "true" : "false");
+    b.append(s.name, el("small", "", s.grade));
+    b.addEventListener("click", () => { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); count(); });
+    box.append(b);
+  });
+  count();
+}
+function picked() { return [...document.querySelectorAll("#picks .pick[aria-pressed='true']")].map(b => b.dataset.name); }
+function count() { $("saveBtn").textContent = "출석 저장 (" + picked().length + "명)"; $("saveMsg").textContent = ""; }
+$("saveBtn").addEventListener("click", () => {
+  const date = $("cdate").value, names = picked(), btn = $("saveBtn"); btn.disabled = true;
+  call("saveAttendance", PIN, date, names).then(() => call("getData", store.get("code"))).then(d => {
+    D = d; render(); $("cdate").value = date; drawPicks();
+    $("saveMsg").className = "note ok"; $("saveMsg").textContent = md(date) + " 출석 " + names.length + "명을 저장했습니다.";
+  }).catch(e => { $("saveMsg").className = "note bad"; $("saveMsg").textContent = "저장하지 못했습니다: " + e; })
+    .then(() => { btn.disabled = false; });
+});
+$("bkind").addEventListener("change", () => { $("bcustom").hidden = $("bkind").value !== ""; });
+$("bonusBtn").addEventListener("click", () => {
+  const k = $("bkind").value, what = k ? k.split("|")[0] : $("bwhat").value.trim(), pts = Number(k ? k.split("|")[1] : $("bpts").value);
+  const m = $("bonusMsg"), name = $("bwho").value, date = $("cdate").value;
+  if (!what || !pts) { m.className = "note bad"; m.textContent = "내용과 점수를 넣어 주세요."; return; }
+  const btn = $("bonusBtn"); btn.disabled = true;
+  call("addBonus", PIN, date, name, what, pts).then(() => call("getData", store.get("code"))).then(d => {
+    D = d; render(); $("cdate").value = date; drawPicks(); $("bwho").value = name;
+    m.className = "note ok"; m.textContent = name + " " + what + " +" + pts + "점을 저장했습니다.";
+  }).catch(e => { m.className = "note bad"; m.textContent = "저장하지 못했습니다: " + e; })
+    .then(() => { btn.disabled = false; });
+});
+
+/* ───── 화면 이동 ───── */
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-current", x === b ? "true" : "false"));
+  document.querySelectorAll("[data-view]").forEach(v => { v.hidden = v.dataset.view !== b.dataset.go; });
+  window.scrollTo(0, 0);
+}));
+
+/* ───── 미리보기용 예시 데이터 (구글에 올리면 쓰이지 않습니다) ───── */
+
+
+start();
+</script>
+</body>
+</html>
