@@ -31,12 +31,12 @@ h3{font-size:17px}
 .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .pct{font-family:var(--display);font-size:52px;line-height:1;color:var(--red)}
 .pct small{font-size:26px}
-.gauge{position:relative;height:26px;background:#0a0b0d;border:1px solid var(--line);border-radius:99px;margin:26px 0 30px}
+.gauge{position:relative;height:26px;background:#0a0b0d;border:1px solid var(--line);border-radius:99px;margin:26px 0 52px}
 .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#8e1b18,var(--red));min-width:6px}
 .mark{position:absolute;top:-24px;bottom:-28px;width:0;border-left:2px dashed var(--mute)}
 .mark.on{border-color:var(--gold)}
 .mark b{position:absolute;top:0;left:0;transform:translate(-50%,-4px);font-size:12px;color:var(--mute);white-space:nowrap}
-.mark span{display:none}
+.mark span{position:absolute;top:100%;left:0;transform:translate(-50%,3px);white-space:nowrap;font-size:10px;letter-spacing:-.6px;font-weight:700;color:var(--ink)}
 .mark.on b,.mark.on span{color:var(--gold)}
 .msg{font-size:16px;font-weight:700}
 .msg em,.gold{font-style:normal;color:var(--gold)}
@@ -444,7 +444,7 @@ function render() {
     m.append(el("b", "", r.goal + "명"), el("span", "", r.name)); $("gauge").append(m);
     const box = el("div", "rw" + (on ? " on" : "")); box.append(el("b", "", r.name));
     if (on) box.append("확보");
-    else { const nd = r.goal - total; if (leftN > 0) box.append(el("strong", "", (leftN === 1 ? "다음 주 " : "매주 ") + Math.ceil(nd / leftN) + "명")); box.append(el("div", "", "합계 " + nd + "명 더")); }
+    else { const nd = r.goal - total; if (leftN > 0) box.append(el("strong", "", (leftN === 1 ? "다음 주 " : "매주 ") + Math.ceil(nd / leftN) + "명")); else box.append(nd + "명 더"); }
     $("rewards").append(box);
   });
   $("ans").textContent = reached ? reached.name : "아직 미정";
