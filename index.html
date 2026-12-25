@@ -147,6 +147,11 @@ textarea{width:100%;min-height:96px;background:#0a0b0d;border:1px solid var(--li
 .lg u{width:10px;height:10px;border-radius:50%;display:inline-block}
 .vbox{background:#0a0b0d;border:1px solid #4a3566;border-radius:10px;padding:12px;line-height:1.7;user-select:none;-webkit-user-select:none}
 .vbox b{display:block;color:#d3b4ff;font-size:13px}
+.vnote{border-left:3px solid #8b5fb3;padding:2px 0 2px 12px;color:#e5d4ff;font-size:14px;line-height:1.7;white-space:pre-wrap}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.kv span{color:var(--mute)}
+.rec{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.rec small{color:var(--mute);margin-right:8px}
 .done{color:var(--green);font-weight:700;font-size:14px}
 .vine i.g{border:0;background:radial-gradient(circle at 32% 28%,#fff3c2,#f2b824 62%,#b17d00)}
 .vwrap{display:flex;align-items:flex-start;gap:8px}
@@ -239,6 +244,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <div class="panel">
           <h2>이번 주 말씀 필타</h2>
           <div class="vbox" id="vbox"></div>
+          <div class="vnote" id="vnote" hidden></div>
           <div id="vform" style="display:flex;flex-direction:column;gap:12px">
             <div class="sub">위 말씀을 그대로 따라 쳐 보세요. 띄어쓰기와 문장 부호는 조금 달라도 괜찮아요.</div>
             <textarea id="vtext" maxlength="600" placeholder="말씀을 여기에 따라 쳐 보세요." aria-label="말씀 필타" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
@@ -273,9 +279,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
     <!-- 우리들의 발자취 -->
     <section data-view="steps" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div id="sinfo" style="display:flex;flex-direction:column;gap:18px"></div>
       <div class="panel">
         <h2>우리들의 발자취</h2>
         <div class="sub">한 주 한 주 함께한 걸음이 쌓입니다.</div>
+        <div class="note ok" id="thint" hidden>교사 화면이 열려 있어 학생을 누르면 그 학생의 정보를 볼 수 있습니다.</div>
         <div class="grid" id="grid"></div>
       </div>
     </section>
@@ -322,6 +330,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <div class="sub" id="vnow"></div>
           <input id="vref" placeholder="성경절 주소 (예: 시편 23:1)" aria-label="성경절 주소">
           <textarea id="vbody" maxlength="600" placeholder="본문을 그대로 넣어 주세요. 학생이 이 글을 따라 칩니다." aria-label="성경절 본문"></textarea>
+          <textarea id="vnotein" maxlength="600" placeholder="교훈이나 의미 (말씀 아래에 보입니다. 비워 두어도 됩니다.)" aria-label="교훈이나 의미"></textarea>
           <button class="btn" id="vsetBtn" type="button">이번 주 말씀으로 저장</button>
           <div class="note" id="vsetMsg"></div>
         </div>
@@ -470,7 +479,8 @@ function render() {
 
   /* 우리들의 발자취 */
   const me = store.get("me"), grid = $("grid"); grid.textContent = "";
-  students().forEach(s => grid.append(card(s, countW, s.name === me)));
+  students().forEach(s => { const c = card(s, countW, s.name === me); if (PIN) { c.style.cursor = "pointer"; c.tabIndex = 0; c.setAttribute("role", "button"); c.onclick = () => showStudent(s); c.onkeydown = e => { if (e.key === "Enter") showStudent(s); }; } grid.append(c); });
+  $("thint").hidden = !PIN; if (!PIN) $("sinfo").textContent = "";
 
   /* 내 기록 */
   const who = $("who"); who.textContent = ""; who.append(new Option("이름을 골라 주세요", ""));
@@ -669,6 +679,7 @@ function drawThanks() {
     $("twho").textContent = TME.name + "의 감사 한 줄";
     const vb = $("vbox"); vb.textContent = "";
     if (D.verse) vb.append(el("b", "", D.verse.ref), D.verse.text); else vb.append("이번 주 말씀이 아직 준비되지 않았어요. 선생님이 곧 올려 주실 거예요.");
+    const vn = $("vnote"); vn.hidden = !(D.verse && D.verse.note); vn.textContent = D.verse && D.verse.note ? D.verse.note : "";
     const td = doneToday("t"); $("vform").hidden = td || !D.verse;
     if (td) { $("vMsg").className = "done"; $("vMsg").textContent = "오늘 말씀 필타 완료! 내일 또 만나요."; } else if ($("vMsg").className === "done") { $("vMsg").className = "note"; $("vMsg").textContent = ""; }
     const wd = doneToday("w"); $("wBtn").disabled = wd; $("wBtn").textContent = wd ? "오늘 가정예배 완료" : "가정예배 드렸어요";
@@ -732,18 +743,47 @@ $("resetBtn").addEventListener("click", () => {
   call("resetPin", PIN, name).then(() => { m.className = "note ok"; m.textContent = name + "의 비밀번호를 초기화했습니다."; })
     .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; });
 });
+/* 교사용: 학생 한눈에 보기 */
+function showStudent(s) {
+  const box = $("sinfo"); box.textContent = "";
+  const p = el("div", "panel"); p.append(el("h2", "", s.name + (s.grade ? " (" + s.grade + ")" : "")), el("div", "sub", "불러오는 중…")); box.append(p);
+  p.scrollIntoView({ behavior: "smooth", block: "start" });
+  call("studentInfo", PIN, s.name).then(r => {
+    box.textContent = "";
+    const a = el("div", "panel"); a.append(el("h2", "", s.name + (s.grade ? " (" + s.grade + ")" : "")));
+    if (r.locked) a.append(el("div", "note bad", "연락처와 보호자 정보는 교사 비밀번호를 0000에서 바꾼 뒤에 보입니다. 데이터 시트의 설정 탭에서 바꿔 주세요."));
+    else {
+      const i = r.info || {}, kv = el("div", "kv"), put = (k, v) => kv.append(el("span", "", k), el("div", "", v || "아직 입력 전"));
+      put("연락처", i.phone); put("학교", i.school);
+      put("보호자1", i.g1name ? i.g1name + (i.g1rel ? " (" + i.g1rel + ")" : "") + (i.g1phone ? " " + i.g1phone : "") : "");
+      put("보호자2", i.g2name ? i.g2name + (i.g2rel ? " (" + i.g2rel + ")" : "") + (i.g2phone ? " " + i.g2phone : "") : "");
+      if (i.memo) put("메모", i.memo);
+      a.append(kv, el("div", "sub", "데이터 시트의 학생정보 탭에 적은 내용입니다. 교사 비밀번호를 넣은 사람에게만 보입니다."));
+    }
+    const st = stat(s.name), days = D.att.filter(x => x.name === s.name).map(x => x.date).sort();
+    const b = el("div", "panel"); b.append(el("h2", "", "출석 현황"));
+    const kv2 = el("div", "kv");
+    [["출석", st.count + "번"], ["경험치", String(st.xp)], ["출석한 날", days.length ? days.map(d => md(d)).join(", ") : "아직 없음"]].forEach(([k, v]) => kv2.append(el("span", "", k), el("div", "", v)));
+    b.append(kv2);
+    const c = el("div", "panel grape"); c.append(el("h2", "", "실천 기록"));
+    if (!r.records.length) c.append(el("div", "sub", "아직 기록이 없습니다."));
+    r.records.forEach(x => { const d = el("div", "rec"); d.append(el("small", "", md(x.date)), el("b", "", KNAME[kkey(x.kind)]), x.text ? " " + x.text : ""); c.append(d); });
+    const close = el("button", "hb x", "닫기"); close.type = "button"; close.style.alignSelf = "flex-start"; close.onclick = () => { box.textContent = ""; };
+    box.append(a, b, myVine(s.name), c, close);
+  }).catch(e => { p.lastChild.className = "note bad"; p.lastChild.textContent = String(e); });
+}
 $("vsetBtn").addEventListener("click", () => {
   const m = $("vsetMsg"), ref = $("vref").value.trim(), body = $("vbody").value.trim(), b = $("vsetBtn");
   if (!ref || !body) { m.className = "note bad"; m.textContent = "성경절 주소와 본문을 모두 넣어 주세요."; return; }
   b.disabled = true;
-  call("setVerse", PIN, ref, body).then(reload).then(() => { m.className = "note ok"; m.textContent = "이번 주 말씀을 저장했습니다."; $("vref").value = ""; $("vbody").value = ""; })
+  call("setVerse", PIN, ref, body, $("vnotein").value.trim()).then(reload).then(() => { m.className = "note ok"; m.textContent = "이번 주 말씀을 저장했습니다."; $("vref").value = ""; $("vbody").value = ""; $("vnotein").value = ""; })
     .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; });
 });
 
 /* ───── 출석 체크(교사) ───── */
 $("pinBtn").addEventListener("click", () => {
   const v = $("pin").value.trim(); $("pinMsg").textContent = "";
-  call("checkPin", v).then(() => { PIN = v; $("pinBox").hidden = true; $("checkBox").hidden = false; drawCheck(); })
+  call("checkPin", v).then(() => { PIN = v; $("pinBox").hidden = true; $("checkBox").hidden = false; render(); })
     .catch(e => { $("pinMsg").textContent = e; });
 });
 function drawCheck() {
