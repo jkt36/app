@@ -169,7 +169,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .note{font-size:14px;font-weight:700;min-height:21px}
 .ok{color:var(--green)} .bad{color:#ff8d89}
 [hidden]{display:none!important}
-[data-basic] .nt,[data-basic] section[data-view="thanks"]{display:none!important}
+[data-basic] .gn{display:none!important}
 </style>
 </head>
 <body>
@@ -223,8 +223,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     <!-- 감사 · 말씀 · 예배 -->
     <section data-view="thanks" class="grape" hidden style="display:flex;flex-direction:column;gap:18px">
       <div class="hero">
-        <div class="k">오늘도, 감사</div>
-        <div class="qq">감사 한 줄, 말씀 필타, 가정예배</div>
+        <div class="k" id="heroK">오늘도, 감사</div>
+        <div class="qq" id="heroQ">감사 한 줄, 말씀 필타, 가정예배</div>
         <div class="sub" style="color:#e5d4ff">하나를 실천할 때마다 믿음의 포도알이 하나씩 익어요.</div>
       </div>
       <div class="panel" id="tlogin">
@@ -236,7 +236,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <div class="note bad" id="tloginMsg"></div>
       </div>
       <div id="twrite" hidden style="display:flex;flex-direction:column;gap:18px">
-        <div class="panel">
+        <div class="panel gn">
           <h2 id="twho">감사 한 줄</h2>
           <textarea id="ttext" maxlength="500" placeholder="오늘 감사했던 일을 자유롭게 적어 보세요." aria-label="감사 내용"></textarea>
           <button class="btn gp" id="taddBtn" type="button">감사 기록하기</button>
@@ -247,10 +247,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <div class="vbox" id="vbox"></div>
           <div class="vnote" id="vnote" hidden></div>
           <div id="vform" style="display:flex;flex-direction:column;gap:12px">
-            <div class="sub">위 말씀을 그대로 따라 쳐 보세요. 띄어쓰기와 문장 부호는 조금 달라도 괜찮아요.</div>
+            <div class="sub">위 말씀을 그대로 따라 쳐 보세요. 띄어쓰기와 문장 부호는 조금 달라도 괜찮아요. 하루에 3번까지 할 수 있어요.</div>
             <textarea id="vtext" maxlength="600" placeholder="말씀을 여기에 따라 쳐 보세요." aria-label="말씀 필타" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
             <button class="btn gp" id="vBtn" type="button">제출하기</button>
           </div>
+          <div class="sub" id="vcnt"></div>
           <div class="note" id="vMsg"></div>
         </div>
         <div class="panel">
@@ -262,7 +263,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <div id="tcal" style="display:flex;flex-direction:column;gap:18px"></div>
         <button class="hb x" id="tlogout" type="button" style="align-self:flex-start">다른 이름으로 바꾸기</button>
       </div>
-      <div class="panel">
+      <div class="panel gn">
         <div class="seg" id="ttab">
           <button type="button" data-t="lounge" aria-pressed="true">감사라운지</button>
           <button type="button" data-t="mine" aria-pressed="false">내 감사</button>
@@ -340,7 +341,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <div class="sub">100알을 채울 때마다 한 송이입니다. 선물 챙길 때 보세요.</div>
           <div id="glist" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
-        <div class="panel nt">
+        <div class="panel gn">
           <h2>감사노트 관리</h2>
           <div class="sub">감사라운지에 올라온 글입니다. 숨기면 앱에서 보이지 않고, 시트에는 남습니다.</div>
           <div class="tlist" id="alist"></div>
@@ -360,7 +361,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <nav id="nav" hidden><div>
   <button type="button" data-go="home" aria-current="true">홈</button>
   <button type="button" data-go="me">내 기록</button>
-  <button type="button" data-go="thanks" class="nt">감사</button>
+  <button type="button" data-go="thanks" id="navT">감사</button>
   <button type="button" data-go="people">구성원</button>
   <button type="button" data-go="steps">발자취</button>
   <button type="button" data-go="check">출석</button>
@@ -382,8 +383,10 @@ function call(fn, ...args) {
     .then(o => { if (!o.ok) throw (o.error || "오류가 났습니다."); return o.data; });
 }
 
-const NOTES = !document.documentElement.hasAttribute("data-basic");
+const BASIC = document.documentElement.hasAttribute("data-basic"), NOTES = true, TMAX = 3;
+const KLIST = BASIC ? [["t", "kt"], ["w", "kw"]] : [["n", "kn"], ["t", "kt"], ["w", "kw"]];
 let D = null, PIN = "";
+if (BASIC) document.addEventListener("DOMContentLoaded", () => { $("navT").textContent = "말씀"; $("heroK").textContent = "오늘도, 말씀"; $("heroQ").textContent = "말씀 필타와 가정예배"; });
 
 function start() {
   call("getData", store.get("code")).then(d => {
@@ -418,15 +421,15 @@ function stat(name) {
     best = Math.max(best, run);
   });
   D.bonus.filter(b => b.name === name).forEach(b => { xp += b.pts; log.push({ date: b.date, what: b.what, pts: b.pts }); });
-  const seen = { n: new Set(), t: new Set(), w: new Set() };
-  (NOTES ? D.marks || [] : []).filter(m => m.name === name).forEach(m => {
-    const k = kkey(m.kind), set = seen[k]; if (set.has(m.date)) return; set.add(m.date);
+  const seen = { n: new Map(), t: new Map(), w: new Map() };
+  (D.marks || []).filter(m => m.name === name).forEach(m => {
+    const k = kkey(m.kind), set = seen[k], c = set.get(m.date) || 0; if (BASIC && k === "n") return; if (c >= (k === "t" ? TMAX : 1)) return; set.set(m.date, c + 1);
     const pts = k === "n" ? D.txp.note : k === "t" ? D.txp.typing : D.txp.worship;
     if (pts) { xp += pts; log.push({ date: m.date, what: KNAME[k], pts }); }
   });
   log.sort((a, b) => a.date < b.date ? 1 : -1);
   let li = 0; D.levels.forEach((l, i) => { if (xp >= l[0]) li = i; });
-  return { xp, run, best, count: mine.size, li, nxt: D.levels[li + 1], log, mine, grapes: seen.n.size + seen.t.size + seen.w.size };
+  return { xp, run, best, count: mine.size, li, nxt: D.levels[li + 1], log, mine, grapes: [seen.n, seen.t, seen.w].reduce((a, m) => a + [...m.values()].reduce((x, y) => x + y, 0), 0) };
 }
 
 /* ───── 그리기 ───── */
@@ -551,7 +554,7 @@ function drawMe(countW) {
   if (NOTES) box.append(myVine(name), calPanel(name));
   const p2 = el("div", "panel"); p2.append(el("h2", "", "내 발자취"));
   const log = el("div", "log");
-  if (!t.log.length) log.append(el("div", "sub", "아직 기록이 없습니다. 첫 모임에서 만나요!" + (NOTES ? " 감사, 말씀 필타, 가정예배도 여기에 쌓입니다." : "")));
+  if (!t.log.length) log.append(el("div", "sub", "아직 기록이 없습니다. 첫 모임에서 만나요!" + (BASIC ? " 말씀 필타와 가정예배도 여기에 쌓입니다." : " 감사, 말씀 필타, 가정예배도 여기에 쌓입니다.")));
   t.log.forEach(l => { const r = el("div"); r.append(el("span", "", md(l.date) + "  " + l.what), el("span", "p", "+" + l.pts)); log.append(r); });
   p2.append(log); box.append(p2);
 }
@@ -575,8 +578,8 @@ function reload() { return call("getData", store.get("code")).then(d => { D = d;
 function loadMine() { if (!TME) return Promise.resolve(); return call("myThanks", ...targs()).then(r => { TMY = r; drawThanks(); }); }
 /* 실천 하나(사람·날짜·종류)가 포도알 하나 */
 function acts(ym) {
-  const seen = new Set(), out = [];
-  (D.marks || []).forEach(m => { if (ym && !m.date.startsWith(ym)) return; const k = kkey(m.kind), id = m.name + "|" + m.date + "|" + k; if (!seen.has(id)) { seen.add(id); out.push({ name: m.name, date: m.date, k }); } });
+  const seen = new Map(), out = [];
+  (D.marks || []).forEach(m => { if (ym && !m.date.startsWith(ym)) return; const k = kkey(m.kind), id = m.name + "|" + m.date + "|" + k; const c = seen.get(id) || 0; if (BASIC && k === "n") return; if (c < (k === "t" ? TMAX : 1)) { seen.set(id, c + 1); out.push({ name: m.name, date: m.date, k }); } });
   return out;
 }
 const VROWS = [14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 1];
@@ -595,7 +598,7 @@ function vineEl(list, full) {
 function split(n) { const full = n > 0 && n % 100 === 0 ? n / 100 - 1 : Math.floor(n / 100); return { full, fill: n - full * 100, done: Math.floor(n / 100) }; }
 function legend(a) {
   const leg = el("div", "vleg"), cnt = k => a.filter(x => x.k === k).length;
-  [["n", "kn"], ["t", "kt"], ["w", "kw"]].forEach(([k, c]) => { const s = el("span", "lg"); s.append(el("u", c), KNAME[k] + " ", el("b", "", cnt(k) + "번")); leg.append(s); });
+  KLIST.forEach(([k, c]) => { const s = el("span", "lg"); s.append(el("u", c), KNAME[k] + " ", el("b", "", cnt(k) + "번")); leg.append(s); });
   return leg;
 }
 /* 학생반이 이번 달 함께 맺은 포도송이 */
@@ -605,14 +608,14 @@ function drawVine() {
     p.textContent = "";
     const row = el("div", "vrow"); row.append(el("div", "big2", a.length + "알"), el("div", "sub", "이번 달 학생반이 함께 맺은 포도알"));
     p.append(el("h2", "", Number(ym.slice(5)) + "월 학생반 믿음의 포도송이"), vineEl(new Array(sp.fill).fill(false), sp.full), row, legend(a),
-      el("div", "sub", "감사 한 줄, 말씀 필타, 가정예배를 하나 실천할 때마다 학생반 포도알이 하나씩 익어요. 100알이 차면 한 송이가 완성되고 새 송이가 시작됩니다."));
+      el("div", "sub", (BASIC ? "말씀 필타와 가정예배를" : "감사 한 줄, 말씀 필타, 가정예배를") + " 하나 실천할 때마다 학생반 포도알이 하나씩 익어요. 100알이 차면 한 송이가 완성되고 새 송이가 시작됩니다."));
   });
 }
 /* 개인 포도송이: 달 구분 없이 이어서 채움. 세 가지를 다 한 날의 알은 금빛 */
 function myGrapes(name) {
   const mine = acts().filter(x => x.name === name).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0), per = {};
-  mine.forEach(x => { per[x.date] = (per[x.date] || 0) + 1; });
-  return mine.map(x => per[x.date] >= 3);
+  mine.forEach(x => { (per[x.date] = per[x.date] || new Set()).add(x.k); });
+  return mine.map(x => per[x.date].size >= KLIST.length);
 }
 function myVine(name) {
   const g = myGrapes(name), sp = split(g.length), p = el("div", "panel grape");
@@ -622,7 +625,7 @@ function myVine(name) {
   const cheer = sp.fill === 100 ? "송이 완성! 선생님께 알려 주세요. 선물이 기다려요." : sp.fill >= 75 ? "75알 돌파! 이제 " + left + "알만 더 채우면 완성이에요." : sp.fill >= 50 ? "50알 돌파! 벌써 절반을 넘었어요." : sp.fill >= 25 ? "25알 돌파! 좋은 출발이에요." : "";
   if (cheer) p.append(el("div", "cheer", cheer));
   const gl = el("div", "vleg"), s1 = el("span", "lg"), s2 = el("span", "lg");
-  s1.append(el("u", "kn"), "실천 하나에 한 알"); s2.append(el("u", "kt"), "세 가지를 다 한 날은 금빛 알"); gl.append(s1, s2);
+  s1.append(el("u", "kn"), "실천 하나에 한 알"); s2.append(el("u", "kt"), (BASIC ? "필타와 가정예배를 다 한 날은 금빛 알" : "세 가지를 다 한 날은 금빛 알")); gl.append(s1, s2);
   p.append(gl, el("div", "sub", "달이 바뀌어도 이어서 채워요. 100알을 채워 한 송이를 완성하면 특별한 선물이 있어요."));
   return p;
 }
@@ -635,7 +638,7 @@ function calPanel(name) {
   prev.onclick = () => { CALM--; render(); }; next.onclick = () => { CALM++; render(); };
   h.append(prev, el("h2", "", f.getFullYear() + "년 " + (f.getMonth() + 1) + "월 나의 실천"), next);
   const leg = el("div", "vleg");
-  [["n", "kn"], ["t", "kt"], ["w", "kw"]].forEach(([k, c]) => { const s = el("span", "lg"); s.append(el("u", c), KNAME[k] + " ", el("b", "", cnt(k) + "번")); leg.append(s); });
+  KLIST.forEach(([k, c]) => { const s = el("span", "lg"); s.append(el("u", c), KNAME[k] + " ", el("b", "", cnt(k) + "번")); leg.append(s); });
   const c = el("div", "cal"); [..."일월화수목금토"].forEach(x => c.append(el("span", "", x)));
   for (let i = 0; i < f.getDay(); i++) c.append(el("span"));
   for (let i = 1; i <= len; i++) {
@@ -646,7 +649,8 @@ function calPanel(name) {
   }
   p.append(h, leg, c); return p;
 }
-function doneToday(k) { return !!TME && acts().some(x => x.name === TME.name && x.date === D.today && x.k === k); }
+function todayN(k) { return TME ? acts().filter(x => x.name === TME.name && x.date === D.today && x.k === k).length : 0; }
+function doneToday(k) { return todayN(k) >= (k === "t" ? TMAX : 1); }
 function noteCard(t, mode) {
   const c = el("div", "tn"), h = el("div", "h");
   if (mode !== "mine") h.append(el("b", "", t.name));
@@ -682,8 +686,9 @@ function drawThanks() {
     const vb = $("vbox"); vb.textContent = "";
     if (D.verse) vb.append(el("b", "", D.verse.ref), D.verse.text); else vb.append("이번 주 말씀이 아직 준비되지 않았어요. 선생님이 곧 올려 주실 거예요.");
     const vn = $("vnote"); vn.hidden = !(D.verse && D.verse.note); vn.textContent = D.verse && D.verse.note ? D.verse.note : "";
-    const td = doneToday("t"); $("vform").hidden = td || !D.verse;
-    if (td) { $("vMsg").className = "done"; $("vMsg").textContent = "오늘 말씀 필타 완료! 내일 또 만나요."; } else if ($("vMsg").className === "done") { $("vMsg").className = "note"; $("vMsg").textContent = ""; }
+    const tn = todayN("t"), td = tn >= TMAX; $("vform").hidden = td || !D.verse;
+    $("vcnt").textContent = D.verse ? "오늘 " + tn + " / " + TMAX + "번" + (td ? " · 오늘 필타 완료! 내일 또 만나요." : tn ? " · 한 번 더 마음에 새겨 볼까요?" : "") : "";
+    $("vcnt").className = td ? "done" : "sub";
     const wd = doneToday("w"); $("wBtn").disabled = wd; $("wBtn").textContent = wd ? "오늘 가정예배 완료" : "가정예배 드렸어요";
     const tc = $("tcal"); tc.textContent = ""; tc.append(myVine(TME.name), calPanel(TME.name));
   }
@@ -769,7 +774,7 @@ function showStudent(s) {
     b.append(kv2);
     const c = el("div", "panel grape"); c.append(el("h2", "", "실천 기록"));
     if (!r.records.length) c.append(el("div", "sub", "아직 기록이 없습니다."));
-    r.records.forEach(x => { const d = el("div", "rec"); d.append(el("small", "", md(x.date)), el("b", "", KNAME[kkey(x.kind)]), x.text ? " " + x.text : ""); c.append(d); });
+    r.records.filter(x => !BASIC || kkey(x.kind) !== "n").forEach(x => { const d = el("div", "rec"); d.append(el("small", "", md(x.date)), el("b", "", KNAME[kkey(x.kind)]), x.text ? " " + x.text : ""); c.append(d); });
     const close = el("button", "hb x", "닫기"); close.type = "button"; close.style.alignSelf = "flex-start"; close.onclick = () => { box.textContent = ""; };
     if (NOTES) box.append(a, b, myVine(s.name), c, close); else box.append(a, b, close);
   }).catch(e => { p.lastChild.className = "note bad"; p.lastChild.textContent = String(e); });
