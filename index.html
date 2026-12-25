@@ -43,6 +43,7 @@ h3{font-size:17px}
 .rewards{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
 .rw{border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center;color:var(--mute);font-size:12px}
 .rw b{display:block;font-family:var(--display);font-weight:400;font-size:17px;color:var(--ink)}
+.rw strong{display:block;color:var(--gold);font-size:15px;margin:2px 0}
 .rw.on{border-color:var(--gold);background:#2a220a}
 .rw.on b{color:var(--gold)}
 .weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
@@ -426,7 +427,10 @@ function render() {
     const on = total >= r.goal; if (on) reached = r; else if (!next) next = r;
     const m = el("div", "mark" + (on ? " on" : "")); m.style.left = r.goal / scale * 100 + "%";
     m.append(el("b", "", r.goal + "명"), el("span", "", r.name)); $("gauge").append(m);
-    const box = el("div", "rw" + (on ? " on" : "")); box.append(el("b", "", r.name), on ? "확보" : (r.goal - total) + "명 더"); $("rewards").append(box);
+    const box = el("div", "rw" + (on ? " on" : "")); box.append(el("b", "", r.name));
+    if (on) box.append("확보");
+    else { const nd = r.goal - total; if (leftN > 0) box.append(el("strong", "", (leftN === 1 ? "다음 주 " : "매주 ") + Math.ceil(nd / leftN) + "명")); box.append(el("div", "", "합계 " + nd + "명 더")); }
+    $("rewards").append(box);
   });
   $("ans").textContent = reached ? reached.name : "아직 미정";
   const msg = $("msg"); msg.textContent = "";
@@ -559,7 +563,7 @@ function drawVine() {
     const leg = el("div", "vleg");
     [["n", "kn"], ["t", "kt"], ["w", "kw"]].forEach(([k, c]) => { const s = el("span", "lg"); s.append(el("u", c), KNAME[k] + " ", el("b", "", cnt(k) + "번")); leg.append(s); });
     p.append(el("h2", "", Number(ym.slice(5)) + "월 믿음의 포도송이"), v, row, leg,
-      el("div", "sub", fill >= 100 ? "한 송이 완성! 함께 감사해요." : "감사 한 줄, 말씀 필타, 가정예배를 하나 실천할 때마다 우리 반 포도알이 하나씩 익어요."));
+      el("div", "sub", fill >= 100 ? "한 송이 완성! 함께 감사해요." : "감사 한 줄, 말씀 필타, 가정예배를 하나 실천할 때마다 학생반 포도알이 하나씩 익어요."));
   });
 }
 function calPanel(name) {
