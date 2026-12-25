@@ -94,13 +94,48 @@ select,input{width:100%;background:#0a0b0d;color:var(--ink);border:1px solid var
 .person .i{font-size:13px;color:var(--mute)}
 nav{position:fixed;left:0;right:0;bottom:0;background:#121318;border-top:1px solid var(--line);display:flex;justify-content:center}
 nav div{display:flex;width:100%;max-width:720px}
-nav button{flex:1;background:transparent;border:0;color:var(--mute);padding:14px 2px 16px;font-size:13px;cursor:pointer;border-top:3px solid transparent}
+nav button{flex:1;background:transparent;border:0;color:var(--mute);padding:14px 0 16px;font-size:13px;white-space:nowrap;cursor:pointer;border-top:3px solid transparent}
 .person{border-left:5px solid var(--gc,var(--line))}
 .gh{display:flex;align-items:center;gap:8px}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--gc,var(--mute));flex:none}
 .chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;color:#111;background:var(--gc,var(--mute))}
 .legend{display:flex;flex-wrap:wrap;gap:6px}
 .stt{font-size:13px;font-weight:700;color:var(--gold);margin:6px 0 2px}
+.grape{--gp:#a678e0;--gp2:#6a4294}
+.grape.panel,.grape .panel{border-color:#4a3566}
+.grape h2{color:#d3b4ff}
+.hero{background:linear-gradient(150deg,#3b2459,#6a4294);border:0;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.hero .k{font-size:12px;letter-spacing:.08em;color:#e5d4ff}
+.hero .qq{font-family:var(--display);font-size:22px;line-height:1.3;color:#fff}
+textarea{width:100%;min-height:96px;background:#0a0b0d;border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:12px;font:inherit;resize:vertical}
+.btn.gp{background:linear-gradient(135deg,#8b5fb3,#6a4294)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:99px;padding:9px 4px;font:inherit;font-size:14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#6a4294;border-color:#6a4294;color:#fff;font-weight:700}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px}
+.chk input{width:20px;height:20px;accent-color:#8b5fb3}
+.tn{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.tn .h{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tn .h b{color:var(--ink);font-size:14px}
+.tn .q{font-size:12px;color:#d3b4ff}
+.tn .t{white-space:pre-wrap;overflow-wrap:anywhere}
+.tn .f{display:flex;gap:8px;align-items:center}
+.hb{background:transparent;border:1px solid var(--line);border-radius:99px;color:var(--ink);padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.hb[aria-pressed="true"]{border-color:#ff6b9d;color:#ff6b9d}
+.hb.x{color:var(--mute)}
+.tlist{display:flex;flex-direction:column;gap:8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
+.cal span{color:var(--mute)}
+.cal div{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;border:1px dashed var(--line);color:var(--mute)}
+.cal div.f{border:0;color:#fff;background:radial-gradient(circle at 32% 28%,#c9a2ea,#6a4294 70%)}
+.calh{display:flex;align-items:center;justify-content:space-between}
+.calh button{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 12px;font-size:16px;cursor:pointer}
+.vine{display:flex;flex-direction:column;align-items:center;gap:0;margin:4px 0}
+.vine .r{display:flex;margin-top:-3px}
+.vine i{width:26px;height:26px;border-radius:50%;border:1px dashed #4a3566;margin:0 1px}
+.vine i.f{border:0;background:radial-gradient(circle at 32% 28%,#e5ccfa,#8b5fb3 65%,#5a3482)}
+.vrow{display:flex;gap:16px;align-items:center}
+.vrow .big2{font-family:var(--display);font-size:40px;line-height:1;color:#d3b4ff}
 nav button[aria-current="true"]{color:var(--ink);border-top-color:var(--red);font-weight:700}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .note{font-size:14px;font-weight:700;min-height:21px}
@@ -142,6 +177,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <div class="stt">올해 기록</div>
         <div class="stats" id="classStats"></div>
       </div>
+      <div class="panel grape">
+        <h2 id="vineh">이번 달 감사 포도송이</h2>
+        <div class="vrow">
+          <div class="vine" id="vine"></div>
+          <div><div class="big2" id="vinen"></div><div class="sub" id="vinet"></div></div>
+        </div>
+        <div class="sub">감사 한 줄이 포도알 하나가 됩니다. 다 같이 한 송이를 채워 보아요.</div>
+      </div>
       <div id="plan" style="display:flex;flex-direction:column;gap:18px"></div>
     </section>
 
@@ -154,6 +197,43 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
       <div id="meBox" style="display:flex;flex-direction:column;gap:18px"></div>
     </section>
 
+
+    <!-- 감사노트 -->
+    <section data-view="thanks" class="grape" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div class="hero">
+        <div class="k">오늘의 감사 질문</div>
+        <div class="qq" id="tq"></div>
+        <div class="sub" style="color:#e5d4ff">작은 감사가 모여 큰 믿음의 이야기가 됩니다.</div>
+      </div>
+      <div class="panel" id="tlogin">
+        <h2>내 감사노트 열기</h2>
+        <div class="sub">이름을 고르고 나만의 비밀번호(숫자 4자리 이상)를 넣어 주세요. 처음이라면 지금 넣는 번호가 내 비밀번호로 정해집니다.</div>
+        <select id="tname" aria-label="내 이름"></select>
+        <input id="tpin" type="password" inputmode="numeric" autocomplete="off" placeholder="나만의 비밀번호" aria-label="나만의 비밀번호">
+        <button class="btn gp" id="tloginBtn" type="button">열기</button>
+        <div class="note bad" id="tloginMsg"></div>
+      </div>
+      <div class="panel" id="twrite" hidden>
+        <h2 id="twho">오늘의 감사 쓰기</h2>
+        <div class="seg" id="tkind">
+          <button type="button" data-k="개인 감사" aria-pressed="true">감사 한 줄</button>
+          <button type="button" data-k="오늘의 질문 답" aria-pressed="false">질문에 답하기</button>
+          <button type="button" data-k="가정예배 인증" aria-pressed="false">가정예배 드렸어요</button>
+        </div>
+        <textarea id="ttext" maxlength="500" placeholder="오늘 감사했던 일을 자유롭게 적어 보세요." aria-label="감사 내용"></textarea>
+        <label class="chk"><input type="checkbox" id="tsecret"> 비밀 감사로 남기기 (감사라운지에 보이지 않아요)</label>
+        <button class="btn gp" id="taddBtn" type="button">감사 기록하기</button>
+        <div class="note" id="taddMsg"></div>
+        <button class="hb x" id="tlogout" type="button" style="align-self:flex-start">다른 이름으로 바꾸기</button>
+      </div>
+      <div class="panel">
+        <div class="seg" id="ttab">
+          <button type="button" data-t="lounge" aria-pressed="true">감사라운지</button>
+          <button type="button" data-t="mine" aria-pressed="false">내 감사</button>
+        </div>
+        <div class="tlist" id="tlist"></div>
+      </div>
+    </section>
 
     <!-- 구성원 -->
     <section data-view="people" hidden style="display:flex;flex-direction:column;gap:18px">
@@ -196,8 +276,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
             <select id="bkind" aria-label="보너스 종류">
               <option value="성경 인물 발표|20">성경 인물 발표 +20</option>
               <option value="친구 초대|30">친구 초대 +30</option>
-              <option value="감사노트|10">감사노트 +10</option>
-              <option value="봉사|10">봉사 +10</option>
+                            <option value="봉사|10">봉사 +10</option>
               <option value="">직접 입력</option>
             </select>
           </div>
@@ -208,6 +287,18 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <button class="btn" id="bonusBtn" type="button">보너스 저장</button>
           <div class="note" id="bonusMsg"></div>
         </div>
+        <div class="panel">
+          <h2>감사노트 관리</h2>
+          <div class="sub">감사라운지에 올라온 글입니다. 숨기면 앱에서 보이지 않고, 시트에는 남습니다.</div>
+          <div class="tlist" id="alist"></div>
+        </div>
+        <div class="panel">
+          <h2>학생 비밀번호 초기화</h2>
+          <div class="sub">비밀번호를 잊은 학생을 고르면, 그 학생이 다음에 넣는 번호가 새 비밀번호가 됩니다. 쓴 글은 그대로 남습니다.</div>
+          <select id="rwho" aria-label="학생"></select>
+          <button class="btn" id="resetBtn" type="button">비밀번호 초기화</button>
+          <div class="note" id="resetMsg"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -216,9 +307,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <nav id="nav" hidden><div>
   <button type="button" data-go="home" aria-current="true">홈</button>
   <button type="button" data-go="me">내 기록</button>
+  <button type="button" data-go="thanks">감사</button>
   <button type="button" data-go="people">구성원</button>
   <button type="button" data-go="steps">발자취</button>
-  <button type="button" data-go="check">출석 체크</button>
+  <button type="button" data-go="check">출석</button>
 </div></nav>
 
 <script>
@@ -242,7 +334,7 @@ let D = null, PIN = "";
 function start() {
   call("getData", store.get("code")).then(d => {
     if (d.locked) { $("gate").hidden = false; $("month").textContent = ""; return; }
-    D = d; $("gate").hidden = true; $("views").hidden = false; $("nav").hidden = false; render();
+    D = d; $("gate").hidden = true; $("views").hidden = false; $("nav").hidden = false; render(); loadMine().catch(() => {});
   }).catch(e => { $("month").textContent = "불러오지 못했습니다. 잠시 후 다시 열어 주세요. (" + e + ")"; });
 }
 $("codeBtn").addEventListener("click", () => {
@@ -272,9 +364,14 @@ function stat(name) {
     best = Math.max(best, run);
   });
   D.bonus.filter(b => b.name === name).forEach(b => { xp += b.pts; log.push({ date: b.date, what: b.what, pts: b.pts }); });
+  const seenN = new Set(), seenW = new Set();
+  (D.marks || []).filter(m => m.name === name).forEach(m => {
+    if (!seenN.has(m.date)) { seenN.add(m.date); if (D.txp.note) { xp += D.txp.note; log.push({ date: m.date, what: "감사 기록", pts: D.txp.note }); } }
+    if (m.kind === "가정예배 인증" && D.txp.worship && !seenW.has(m.date)) { seenW.add(m.date); xp += D.txp.worship; log.push({ date: m.date, what: "가정예배", pts: D.txp.worship }); }
+  });
   log.sort((a, b) => a.date < b.date ? 1 : -1);
   let li = 0; D.levels.forEach((l, i) => { if (xp >= l[0]) li = i; });
-  return { xp, run, best, count: mine.size, li, nxt: D.levels[li + 1], log, mine };
+  return { xp, run, best, count: mine.size, li, nxt: D.levels[li + 1], log, mine, grapes: seenN.size };
 }
 
 /* ───── 그리기 ───── */
@@ -364,6 +461,7 @@ function render() {
     const chip = el("span", "chip", g); chip.style.setProperty("--gc", gcolor(g)); $("legend").append(chip);
   });
 
+  drawVine(cm); drawThanks();
   drawCheck();
 }
 
@@ -389,11 +487,12 @@ function drawMe(countW) {
   box.append(card(s, countW, true));
   const p1 = el("div", "panel"); p1.append(el("h2", "", "올해 기록"));
   const stats = el("div", "stats");
-  [["출석", t.count + "번"], ["최장 연속", t.best + "주"], ["경험치", t.xp + ""]].forEach(([k, v]) => { const b = el("div"); b.append(el("b", "", v), k); stats.append(b); });
+  [["출석", t.count + "번"], ["감사한 날", t.grapes + "일"], ["경험치", t.xp + ""]].forEach(([k, v]) => { const b = el("div"); b.append(el("b", "", v), k); stats.append(b); });
   p1.append(stats); box.append(p1);
+  box.append(calPanel(name));
   const p2 = el("div", "panel"); p2.append(el("h2", "", "내 발자취"));
   const log = el("div", "log");
-  if (!t.log.length) log.append(el("div", "sub", "아직 기록이 없습니다. 첫 모임에서 만나요!"));
+  if (!t.log.length) log.append(el("div", "sub", "아직 기록이 없습니다. 첫 모임에서 만나요! 감사를 쓰면 여기에도 쌓입니다."));
   t.log.forEach(l => { const r = el("div"); r.append(el("span", "", md(l.date) + "  " + l.what), el("span", "p", "+" + l.pts)); log.append(r); });
   p2.append(log); box.append(p2);
 }
@@ -406,6 +505,118 @@ function person(m) {
   if (m.intro) p.append(el("div", "i", m.intro));
   return p;
 }
+
+/* ───── 감사노트 ───── */
+let TME = null, TMY = null, TTAB = "lounge", TKIND = "개인 감사", CALM = 0;
+try { TME = JSON.parse(store.get("tme") || "null"); } catch (e) { TME = null; }
+const targs = () => [store.get("code"), TME.name, TME.pin];
+function reload() { return call("getData", store.get("code")).then(d => { D = d; render(); }); }
+function loadMine() { if (!TME) return Promise.resolve(); return call("myThanks", ...targs()).then(r => { TMY = r; drawThanks(); }); }
+function drawVine(cm) {
+  const n = (D.marks || []).filter(m => m.date.startsWith(cm)).length, goal = Math.max(1, D.txp.goal), rows = [7, 6, 5, 4, 3, 2, 1], cells = 28;
+  const fill = Math.min(cells, Math.round(n / goal * cells)), v = $("vine"); v.textContent = ""; let k = 0;
+  rows.forEach(c => { const r = el("div", "r"); for (let i = 0; i < c; i++) r.append(el("i", k++ < fill ? "f" : "")); v.append(r); });
+  $("vineh").textContent = Number(cm.slice(5)) + "월 감사 포도송이";
+  $("vinen").textContent = n + "알";
+  $("vinet").textContent = n >= goal ? "한 송이 완성! 함께 감사해요." : "목표 " + goal + "알까지 " + (goal - n) + "알 남았어요.";
+}
+function calPanel(name) {
+  const p = el("div", "panel grape"), base = new Date(D.today + "T00:00:00"), f = new Date(base.getFullYear(), base.getMonth() + CALM, 1);
+  const ym = f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0"), len = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate();
+  const done = new Set((D.marks || []).filter(m => m.name === name && m.date.startsWith(ym)).map(m => m.date));
+  const h = el("div", "calh"), prev = el("button", "", "‹"), next = el("button", "", "›");
+  prev.type = next.type = "button"; prev.setAttribute("aria-label", "이전 달"); next.setAttribute("aria-label", "다음 달");
+  prev.onclick = () => { CALM--; render(); }; next.onclick = () => { CALM++; render(); };
+  h.append(prev, el("h2", "", f.getFullYear() + "년 " + (f.getMonth() + 1) + "월 포도알 " + done.size + "개"), next);
+  const c = el("div", "cal"); [..."일월화수목금토"].forEach(x => c.append(el("span", "", x)));
+  for (let i = 0; i < f.getDay(); i++) c.append(el("span"));
+  for (let i = 1; i <= len; i++) c.append(el("div", done.has(ym + "-" + String(i).padStart(2, "0")) ? "f" : "", String(i)));
+  p.append(h, c, el("div", "sub", "감사를 쓴 날마다 포도알이 하나씩 익어요.")); return p;
+}
+function noteCard(t, mode) {
+  const c = el("div", "tn"), h = el("div", "h");
+  if (mode !== "mine") h.append(el("b", "", t.name));
+  h.append(md(t.date), "·", t.kind === "개인 감사" ? "감사 한 줄" : t.kind === "가정예배 인증" ? "가정예배" : "질문 답");
+  if (t.secret) h.append("· 🔒 비밀");
+  c.append(h); if (t.q) c.append(el("div", "q", "Q. " + t.q));
+  c.append(el("div", "t", t.text));
+  const f = el("div", "f");
+  if (mode === "admin") {
+    const b = el("button", "hb x", "숨기기"); b.type = "button";
+    b.onclick = () => { if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "한 번 더 누르면 숨깁니다"; return; }
+      b.disabled = true; call("hideThanks", PIN, t.id).then(reload).catch(e => { b.disabled = false; b.textContent = String(e); }); };
+    f.append(el("span", "sub", "♥ " + t.hearts), b);
+  } else {
+    if (!t.secret) {
+      const on = !!(TMY && TMY.hearted.includes(t.id)), b = el("button", "hb", "♥ " + t.hearts); b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.onclick = () => { if (!TME) { $("tloginMsg").textContent = "먼저 내 감사노트를 열어 주세요."; $("tlogin").scrollIntoView({ behavior: "smooth" }); return; }
+        b.disabled = true; call("heart", ...targs(), t.id).then(() => Promise.all([reload(), loadMine()])).catch(e => { b.disabled = false; }); };
+      f.append(b);
+    }
+    if (mode === "mine") {
+      const d = el("button", "hb x", "지우기"); d.type = "button";
+      d.onclick = () => { if (d.dataset.ok !== "1") { d.dataset.ok = "1"; d.textContent = "한 번 더 누르면 지워집니다"; return; }
+        d.disabled = true; call("delThanks", ...targs(), t.id).then(() => Promise.all([reload(), loadMine()])).catch(e => { d.disabled = false; d.textContent = String(e); }); };
+      f.append(d);
+    }
+  }
+  c.append(f); return c;
+}
+function drawThanks() {
+  $("tq").textContent = D.tq || "";
+  const tn = $("tname"), keep = tn.value || store.get("me"); tn.textContent = ""; tn.append(new Option("이름을 골라 주세요", ""));
+  D.members.forEach(s => tn.append(new Option(s.name + (s.grade ? " (" + s.grade + ")" : ""), s.name)));
+  if (D.members.some(s => s.name === keep)) tn.value = keep;
+  $("tlogin").hidden = !!TME; $("twrite").hidden = !TME;
+  if (TME) $("twho").textContent = TME.name + "의 오늘 감사";
+  document.querySelectorAll("#tkind button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === TKIND ? "true" : "false"));
+  $("ttext").placeholder = TKIND === "오늘의 질문 답" ? (D.tq || "") : TKIND === "가정예배 인증" ? "오늘 가정예배에서 나눈 말씀이나 느낀 점을 적어 보세요." : "오늘 감사했던 일을 자유롭게 적어 보세요.";
+  document.querySelectorAll("#ttab button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === TTAB ? "true" : "false"));
+  const list = $("tlist"); list.textContent = "";
+  if (TTAB === "lounge") {
+    if (!D.thanks.length) list.append(el("div", "sub", "아직 나눈 감사가 없어요. 첫 감사를 나눠 주세요."));
+    D.thanks.forEach(t => list.append(noteCard(t, "lounge")));
+  } else if (!TME) list.append(el("div", "sub", "내 감사노트를 열면 내가 쓴 감사와 비밀 감사를 볼 수 있어요."));
+  else if (!TMY) list.append(el("div", "sub", "불러오는 중…"));
+  else {
+    if (!TMY.list.length) list.append(el("div", "sub", "아직 쓴 감사가 없어요. 오늘 첫 감사를 남겨 보세요."));
+    TMY.list.forEach(t => list.append(noteCard(t, "mine")));
+  }
+}
+function drawAdmin() {
+  const a = $("alist"); a.textContent = "";
+  if (!D.thanks.length) a.append(el("div", "sub", "올라온 글이 없습니다."));
+  D.thanks.forEach(t => a.append(noteCard(t, "admin")));
+}
+$("tloginBtn").addEventListener("click", () => {
+  const name = $("tname").value, pin = $("tpin").value.trim(), m = $("tloginMsg"); m.textContent = "";
+  if (!name) { m.textContent = "이름을 골라 주세요."; return; }
+  const b = $("tloginBtn"); b.disabled = true;
+  call("login", store.get("code"), name, pin).then(() => {
+    TME = { name, pin }; store.set("tme", JSON.stringify(TME)); if (students().some(s => s.name === name)) store.set("me", name);
+    $("tpin").value = ""; render(); return loadMine();
+  }).catch(e => { m.textContent = e; }).then(() => { b.disabled = false; });
+});
+$("tlogout").addEventListener("click", () => { TME = null; TMY = null; store.set("tme", ""); drawThanks(); });
+document.querySelectorAll("#tkind button").forEach(b => b.addEventListener("click", () => { TKIND = b.dataset.k; drawThanks(); }));
+document.querySelectorAll("#ttab button").forEach(b => b.addEventListener("click", () => { TTAB = b.dataset.t; drawThanks(); if (TTAB === "mine" && TME && !TMY) loadMine(); }));
+$("taddBtn").addEventListener("click", () => {
+  const text = $("ttext").value.trim(), secret = $("tsecret").checked, m = $("taddMsg");
+  if (!text) { m.className = "note bad"; m.textContent = "감사한 일을 한 줄이라도 적어 주세요."; return; }
+  const b = $("taddBtn"); b.disabled = true; m.className = "note"; m.textContent = "기록하는 중…";
+  call("addThanks", ...targs(), TKIND, text, secret).then(() => {
+    $("ttext").value = ""; $("tsecret").checked = false; TTAB = secret ? "mine" : "lounge";
+    return Promise.all([reload(), loadMine()]);
+  }).then(() => { m.className = "note ok"; m.textContent = secret ? "비밀 감사로 남겼어요. 포도알이 하나 익었어요!" : "감사를 나눴어요. 포도알이 하나 익었어요!"; })
+    .catch(e => { m.className = "note bad"; m.textContent = String(e);
+      if (String(e).includes("비밀번호")) { TME = null; TMY = null; store.set("tme", ""); drawThanks(); } })
+    .then(() => { b.disabled = false; });
+});
+$("resetBtn").addEventListener("click", () => {
+  const m = $("resetMsg"), name = $("rwho").value, b = $("resetBtn"); b.disabled = true;
+  call("resetPin", PIN, name).then(() => { m.className = "note ok"; m.textContent = name + "의 비밀번호를 초기화했습니다."; })
+    .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; });
+});
 
 /* ───── 출석 체크(교사) ───── */
 $("pinBtn").addEventListener("click", () => {
@@ -421,6 +632,8 @@ function drawCheck() {
   sel.value = keep || past[past.length - 1] || (D.schedule[0] && D.schedule[0].date) || "";
   sel.onchange = drawPicks; drawPicks();
   const bw = $("bwho"); bw.textContent = ""; students().forEach(s => bw.append(new Option(s.name + " (" + s.grade + ")", s.name)));
+  const rw = $("rwho"); rw.textContent = ""; D.members.forEach(s => rw.append(new Option(s.name + (s.grade ? " (" + s.grade + ")" : ""), s.name)));
+  drawAdmin();
 }
 function drawPicks() {
   const date = $("cdate").value, here = new Set(D.att.filter(a => a.date === date).map(a => a.name)), box = $("picks"); box.textContent = "";
