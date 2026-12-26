@@ -331,7 +331,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
     <!-- 우리들의 발자취 -->
     <section data-view="steps" hidden style="display:flex;flex-direction:column;gap:18px">
-      <div id="sinfo" style="display:flex;flex-direction:column;gap:18px"></div>
+      <div id="sinfo" style="display:flex;flex-direction:column;gap:18px;grid-column:1/-1"></div>
       <div class="panel">
         <h2>우리들의 발자취</h2>
         <div class="sub">한 주 한 주 함께한 걸음이 쌓입니다.</div>
@@ -564,8 +564,8 @@ function render() {
   statRow($("classStats"), hd.filter(d => d.startsWith(cm.slice(0, 4))));
 
   /* 우리들의 발자취 */
-  const me = store.get("me"), grid = $("grid"); grid.textContent = "";
-  students().forEach(s => { const c = card(s, countW, s.name === me); if (PIN) { c.style.cursor = "pointer"; c.tabIndex = 0; c.setAttribute("role", "button"); c.onclick = () => showStudent(s); c.onkeydown = e => { if (e.key === "Enter") showStudent(s); }; } grid.append(c); });
+  const me = store.get("me"), grid = $("grid"); SI.remove(); grid.textContent = "";
+  students().forEach(s => { const c = card(s, countW, s.name === me); if (PIN) { c.style.cursor = "pointer"; c.tabIndex = 0; c.setAttribute("role", "button"); c.onclick = () => showStudent(s, c); c.onkeydown = e => { if (e.key === "Enter") showStudent(s, c); }; } grid.append(c); if (PIN && SOPEN === s.name) c.after(SI); });
   const hx = $("howxp"); hx.textContent = ""; const kvh = el("div", "kv");
   [["정각 출석", "한 번에 +" + D.xp.att], ...(D.xp.late != null && D.xp.late !== D.xp.att ? [["지각 출석", "한 번에 +" + D.xp.late]] : []), ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
    ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"],
@@ -573,7 +573,7 @@ function render() {
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
   const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "", "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
   hx.append(kvh, lvs, el("div", "sub", "처음 2주를 빠짐없이 실천하면 주전으로 올라가요. 레벨이 오르면 작은 선물이 있어요."));
-  $("thint").hidden = !PIN; if (!PIN) $("sinfo").textContent = "";
+  $("thint").hidden = !PIN; if (!PIN) { SI.textContent = ""; SOPEN = ""; }
 
   /* 내 기록 */
   const who = $("who"); who.textContent = ""; who.append(new Option("이름을 골라 주세요", ""));
@@ -682,7 +682,7 @@ const famOf = name => (D.families || []).find(f => f.name === name);
 const kidFams = name => (D.families || []).filter(f => f.kids.includes(name));
 const FK = { "가정 필타": ["우리 집 말씀 필타", "typing"], "축복 한 줄": ["우리 집 축복 한 줄", "bless"], "식사 당번": ["우리 집 식사 당번", "meal"] };
 function famDone(fam, kind, from) { return (D.fmarks || []).some(m => m.fam === fam && m.kind === kind && m.date >= (from || D.today)); }
-let FMY = null, TBL = null;
+let FMY = null, TBL = null, SOPEN = ""; const SI = document.getElementById("sinfo");
 const targs = () => [store.get("code"), TME.name, TME.pin];
 function reload() { return call("getData", store.get("code")).then(d => { D = d; render(); }); }
 function loadMine() {
@@ -974,10 +974,12 @@ $("resetBtn").addEventListener("click", () => {
     .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; });
 });
 /* 교사용: 학생 한눈에 보기 */
-function showStudent(s) {
-  const box = $("sinfo"); box.textContent = "";
+function showStudent(s, cardEl) {
+  const box = SI; box.textContent = "";
+  if (SOPEN === s.name) { SOPEN = ""; box.remove(); return; }
+  SOPEN = s.name; cardEl.after(box);
   const p = el("div", "panel"); p.append(el("h2", "", s.name + (s.grade ? " (" + s.grade + ")" : "")), el("div", "sub", "불러오는 중…")); box.append(p);
-  p.scrollIntoView({ behavior: "smooth", block: "start" });
+  cardEl.scrollIntoView({ behavior: "smooth", block: "start" });
   call("studentInfo", PIN, s.name).then(r => {
     box.textContent = "";
     const a = el("div", "panel"); a.append(el("h2", "", s.name + (s.grade ? " (" + s.grade + ")" : "")));
@@ -998,7 +1000,7 @@ function showStudent(s) {
     const c = el("div", "panel grape"); c.append(el("h2", "", "실천 기록"));
     if (!r.records.length) c.append(el("div", "sub", "아직 기록이 없습니다."));
     r.records.filter(x => !BASIC || kkey(x.kind) !== "n").forEach(x => { const d = el("div", "rec"); d.append(el("small", "", md(x.date)), el("b", "", KNAME[kkey(x.kind)]), x.text ? " " + x.text : ""); c.append(d); });
-    const close = el("button", "hb x", "닫기"); close.type = "button"; close.style.alignSelf = "flex-start"; close.onclick = () => { box.textContent = ""; };
+    const close = el("button", "hb x", "닫기"); close.type = "button"; close.style.alignSelf = "flex-start"; close.onclick = () => { box.textContent = ""; box.remove(); SOPEN = ""; };
     if (NOTES) box.append(a, b, myVine(s.name), c, close); else box.append(a, b, close);
   }).catch(e => { p.lastChild.className = "note bad"; p.lastChild.textContent = String(e); });
 }
