@@ -205,6 +205,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .board .bd{color:#b9d4c4;font-size:12px}
 .bless{background:#0a0b0d;border:1px solid #4a3566;border-radius:10px;padding:10px 12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .bless small{display:block;color:#b9a6d6;font-size:12px}
+.board .bn+.bn{border-top:1px dashed #5d8a74;padding-top:12px}
 </style>
 </head>
 <body>
@@ -225,7 +226,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <main id="views" hidden>
     <!-- 홈 -->
     <section data-view="home" style="display:flex;flex-direction:column;gap:18px">
-      <div class="board" id="board" hidden><h2>📌 학생반 알림장</h2><div class="bt" id="boardT"></div><div class="bd" id="boardD"></div></div>
+      <div class="board" id="board" hidden><h2>📌 학생반 알림장</h2><div id="boardL" style="display:flex;flex-direction:column;gap:14px"></div></div>
       <div class="panel score">
         <h2 id="feasth">학생반 만찬 메뉴는?</h2>
         <div class="ans"><span class="sub">지금까지의 답</span><b id="ans"></b></div>
@@ -397,9 +398,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         </div>
         <div class="panel">
           <h2>학생반 알림장 쓰기</h2>
-          <div class="sub">홈 화면 맨 위 칠판에 보입니다. 이번 주 소식이나 다음 주 안내를 적어 주세요. 비우고 저장하면 칠판이 사라집니다.</div>
-          <textarea id="ntext" maxlength="1000" placeholder="예) 1월 2일 안식일 오후 5시, 청소년교회에서 만나요!&#10;준비물: 성경, 편한 옷" aria-label="알림장 내용" style="min-height:120px"></textarea>
+          <div class="sub">홈 화면 맨 위 칠판에 보입니다. 선생님마다 글을 하나씩 올릴 수 있어요. 글쓴이를 고르면 그 선생님의 지금 글이 나오고, 고쳐서 저장하면 그 글만 바뀝니다. 비우고 저장하면 그 선생님의 글만 내려갑니다.</div>
           <select id="nby" aria-label="글쓴이"><option value="명서P">글쓴이: 명서P</option><option value="정관T">글쓴이: 정관T</option><option value="상경T">글쓴이: 상경T</option></select>
+          <textarea id="ntext" maxlength="1000" placeholder="예) 1월 2일 안식일 오후 5시, 청소년교회에서 만나요!&#10;준비물: 성경, 편한 옷" aria-label="알림장 내용" style="min-height:120px"></textarea>
           <button class="btn" id="nBtn" type="button">알림장 저장</button>
           <div class="note" id="nMsg"></div>
         </div>
@@ -626,13 +627,13 @@ function render() {
   });
 
   $("tmsg").hidden = !!PIN;
-  $("board").hidden = !D.notice; if (D.notice) { $("boardT").textContent = D.notice.text; $("boardD").textContent = md(D.notice.date) + (D.notice.by ? " · " + D.notice.by : ""); }
-  { const nb = $("nby"), k = store.get("nby"); if (k && document.activeElement !== nb) nb.value = k; }
+  { const ns = D.notices || (D.notice ? [D.notice] : []), bl = $("boardL"); $("board").hidden = !ns.length; bl.textContent = "";
+    ns.forEach(n => { const w = el("div", "bn"); w.append(el("div", "bt", n.text), el("div", "bd", md(n.date) + (n.by ? " · " + n.by : ""))); bl.append(w); }); }
+  { const nb = $("nby"), k = store.get("nby"); if (k && !NBY) nb.value = k; fillNotice(false); }
   { const mf = $("mfam"), keep = mf.value; mf.textContent = ""; mf.append(new Option("가정을 골라 주세요", "")); (D.families || []).forEach(f => mf.append(new Option(f.name + " (" + f.kids.join(", ") + ")", f.name))); mf.value = keep;
     const ml = $("mlist"); ml.textContent = ""; const ms = (D.fmarks || []).filter(m => m.kind === "식사 당번").sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 8);
     if (ms.length) ml.append(el("div", "stt", "최근에 드린 기록"));
     ms.forEach(m => { const d = el("div"); d.append(md(m.date) + " · " + m.fam + " "); if (m.date === D.today) { const x = el("button", "gchip", "취소"); x.type = "button"; x.onclick = () => { if (!PIN) return; x.disabled = true; call("giveMeal", PIN, m.fam, false).then(r => { D.fmarks = r; render(); }).catch(e => { x.textContent = String(e); }); }; d.append(x); } ml.append(d); }); }
-  { const nt = $("ntext"); if (nt && document.activeElement !== nt && !nt.value) nt.value = D.notice ? D.notice.text : ""; }
   drawVine(); drawThanks();
   drawCheck();
   checkLevelUp();
@@ -912,6 +913,8 @@ function drawAdmin() {
   D.thanks.forEach(t => a.append(noteCard(t, "admin")));
   $("vnow").textContent = D.verse ? "지금 말씀: " + D.verse.ref + " (" + md(D.verse.from) + "부터)" : "아직 정한 말씀이 없습니다.";
 }
+let NBY = "";
+function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
 function drawFam(fam) {
   const h = $("fhead"); h.textContent = "";
   h.append(el("h2", "", fam.name), el("div", "sub", "가정 미션은 3가지예요. 하면 자녀 모두에게 똑같이 경험치가 쌓여요."));
@@ -971,8 +974,9 @@ $("fbBtn").addEventListener("click", () => { const text = $("fbtext").value.trim
 $("mBtn").addEventListener("click", () => { const m = $("mMsg"), b = $("mBtn"), f = $("mfam").value; if (!f) { m.className = "note bad"; m.textContent = "가정을 골라 주세요."; return; } b.disabled = true;
   call("giveMeal", PIN, f, true).then(x => { D.fmarks = x; render(); m.className = "note ok"; m.textContent = f + "에 식사 당번 경험치를 드렸습니다."; })
     .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; }); });
+$("nby").addEventListener("change", () => { store.set("nby", $("nby").value); fillNotice(true); });
 $("nBtn").addEventListener("click", () => { const m = $("nMsg"), b = $("nBtn"); b.disabled = true;
-  store.set("nby", $("nby").value); call("setNotice", PIN, $("ntext").value.trim(), $("nby").value).then(reload).then(() => { m.className = "note ok"; m.textContent = "알림장을 저장했습니다. 홈 화면에서 확인해 보세요."; })
+  store.set("nby", $("nby").value); const by = $("nby").value, tx = $("ntext").value.trim(); call("setNotice", PIN, tx, by).then(x => { D.notices = x; render(); fillNotice(true); m.className = "note ok"; m.textContent = tx ? by + "의 알림장을 저장했습니다. 홈 화면에서 확인해 보세요." : by + "의 알림장을 내렸습니다."; })
     .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; }); });
 $("wBtn").addEventListener("click", () => { act("가정예배 인증", "", $("wBtn"), $("wMsg"), "가정예배를 기록했어요. 포도알이 익어 가요!").then(() => drawThanks()); });
 $("resetBtn").addEventListener("click", () => {
