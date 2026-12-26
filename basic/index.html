@@ -510,8 +510,8 @@ function stat(name) {
     const pts = k === "n" ? D.txp.note : k === "t" ? D.txp.typing : D.txp.worship;
     if (pts) { xp += pts; log.push({ date: m.date, what: KNAME[k], pts }); }
   });
-  const fseen = new Set();
-  kidFams(name).forEach(f => (D.fmarks || []).filter(m => m.fam === f.name && FK[m.kind]).forEach(m => { const id = m.kind + "|" + m.date; if (fseen.has(id)) return; fseen.add(id);
+  const fseen = new Map();
+  kidFams(name).forEach(f => (D.fmarks || []).filter(m => m.fam === f.name && FK[m.kind]).forEach(m => { const id = m.kind + "|" + m.date, c = fseen.get(id) || 0; if (c >= (m.kind === "가정 필타" ? FMAX : 1)) return; fseen.set(id, c + 1);
     const pts = (D.fxp || {})[FK[m.kind][1]] || 0; if (pts) { xp += pts; log.push({ date: m.date, what: FK[m.kind][0], pts }); } }));
   log.sort((a, b) => a.date < b.date ? 1 : -1);
   let li = 0; D.levels.forEach((l, i) => { if (xp >= l[0]) li = i; });
@@ -574,7 +574,7 @@ function render() {
   const hx = $("howxp"); hx.textContent = ""; const kvh = el("div", "kv");
   [["정각 출석", "한 번에 +" + D.xp.att], ...(D.xp.late != null && D.xp.late !== D.xp.att ? [["지각 출석", "한 번에 +" + D.xp.late]] : []), ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
    ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"],
-   ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 하루 한 번 +" + D.fxp.typing], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "선생님이 확인하고 드려요 +" + D.fxp.meal]] : [])]
+   ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "선생님이 확인하고 드려요 +" + D.fxp.meal]] : [])]
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
   const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "", "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
   hx.append(kvh, lvs, el("div", "sub", "처음 2주를 빠짐없이 실천하면 주전으로 올라가요. 레벨이 오르면 작은 선물이 있어요."));
@@ -685,6 +685,7 @@ let TME = null, TMY = null, TTAB = "lounge", CALM = 0;
 try { TME = JSON.parse(store.get("tme") || "null"); } catch (e) { TME = null; }
 const famOf = name => (D.families || []).find(f => f.name === name);
 const kidFams = name => (D.families || []).filter(f => f.kids.includes(name));
+const FMAX = 2;
 const FK = { "가정 필타": ["우리 집 말씀 필타", "typing"], "축복 한 줄": ["우리 집 축복 한 줄", "bless"], "식사 당번": ["우리 집 식사 당번", "meal"] };
 function famDone(fam, kind, from) { return (D.fmarks || []).some(m => m.fam === fam && m.kind === kind && m.date >= (from || D.today)); }
 let FMY = null, TBL = null, SOPEN = ""; const SI = document.getElementById("sinfo");
@@ -839,19 +840,19 @@ function drawThanks() {
   if (D.members.some(s => s.name === keep) || famOf(keep)) tn.value = keep;
   $("tlogin").hidden = !!TME; $("twrite").hidden = !TME; { const o = $("blessIn"); if (o) o.remove(); }
   if (TME) {
-    const fam = famOf(TME.name), FT = fam ? 1 : TMAX;
+    const fam = famOf(TME.name), FT = fam ? FMAX : TMAX;
     document.querySelector("#twrite > .gn").style.display = fam ? "none" : ""; $("wpanel").hidden = !!fam; $("fbless").hidden = $("fmeal").hidden = $("fhead").hidden = !fam;
     $("vh").textContent = fam ? "우리 집 말씀 필타" : "이번 주 말씀 필타";
-    $("vhint").textContent = "바로 위 상자의 말씀만 그대로 따라 쳐 보세요. 띄어쓰기와 문장 부호는 조금 달라도 괜찮아요. " + (fam ? "가정은 하루에 1번 할 수 있어요." : "하루에 " + TMAX + "번까지 할 수 있어요.");
+    $("vhint").textContent = "바로 위 상자의 말씀만 그대로 따라 쳐 보세요. 띄어쓰기와 문장 부호는 조금 달라도 괜찮아요. " + (fam ? "가정은 하루에 " + FMAX + "번까지 할 수 있어요." : "하루에 " + TMAX + "번까지 할 수 있어요.");
     if (fam) drawFam(fam);
     $("twho").textContent = TME.name + "의 감사 한 줄";
     const vb = $("vbox"); vb.textContent = "";
     if (D.verse) vb.append(el("b", "", D.verse.ref), D.verse.text); else vb.append("이번 주 말씀이 아직 준비되지 않았어요. 선생님이 곧 올려 주실 거예요.");
     const vn = $("vnote"); $("vnoteW").hidden = !(D.verse && D.verse.note); vn.textContent = D.verse && D.verse.note ? D.verse.note : "";
-    const tn = fam ? (famDone(fam.name, "가정 필타") ? 1 : 0) : todayN("t"), td = tn >= FT; $("vform").hidden = td || !D.verse;
+    const tn = fam ? Math.min(FMAX, (D.fmarks || []).filter(m => m.fam === fam.name && m.kind === "가정 필타" && m.date === D.today).length) : todayN("t"), td = tn >= FT; $("vform").hidden = td || !D.verse;
     const vc = $("vcnt"); vc.textContent = ""; vc.className = td ? "done" : tn ? "cheer" : "sub"; vc.style.textAlign = "left";
     if (D.verse) { const dots = el("span"); dots.style.cssText = "letter-spacing:3px;margin-right:8px"; dots.textContent = "●".repeat(tn) + "○".repeat(FT - tn);
-      vc.append(dots, fam ? (td ? "오늘 우리 집 필타 완료! 자녀에게 경험치가 전해졌어요. 내일 또 만나요 ^^" : "오늘 한 번 할 수 있어요. 자녀를 위해 말씀을 새겨 볼까요?") : tn === 0 ? "오늘 " + TMAX + "번까지 할 수 있어요. 첫 번째 필타를 시작해 볼까요?" : td ? "오늘 " + TMAX + "번을 모두 채웠어요! 말씀이 마음에 새겨졌어요. 내일 또 만나요 ^^" : TMAX - tn === 1 ? tn + "번째 필타 완료! 마지막 한 번 남았어요. 힘내요 ^^" : tn + "번째 필타 완료! 앞으로 " + (TMAX - tn) + "번 더 할 수 있어요 ^^"); }
+      vc.append(dots, fam ? (td ? "오늘 우리 집 필타 " + FMAX + "번 완료! 자녀에게 경험치가 전해졌어요. 내일 또 만나요 ^^" : tn ? tn + "번째 필타 완료! 자녀에게 경험치가 전해졌어요. 앞으로 " + (FMAX - tn) + "번 더 할 수 있어요 ^^" : "오늘 " + FMAX + "번까지 할 수 있어요. 자녀를 위해 말씀을 새겨 볼까요?") : tn === 0 ? "오늘 " + TMAX + "번까지 할 수 있어요. 첫 번째 필타를 시작해 볼까요?" : td ? "오늘 " + TMAX + "번을 모두 채웠어요! 말씀이 마음에 새겨졌어요. 내일 또 만나요 ^^" : TMAX - tn === 1 ? tn + "번째 필타 완료! 마지막 한 번 남았어요. 힘내요 ^^" : tn + "번째 필타 완료! 앞으로 " + (TMAX - tn) + "번 더 할 수 있어요 ^^"); }
     const wd = doneToday("w"); $("wBtn").disabled = wd; $("wBtn").textContent = wd ? "오늘 가정예배 완료" : "가정예배 드렸어요";
     const tc = $("tcal"); tc.textContent = "";
     if (!fam) { if (TBL && TBL.length) { const bp = el("div", "panel"); bp.append(el("h2", "", "우리 집에서 온 축복·응원"), el("div", "sub", "나에게만 보이는 글이에요."));
@@ -913,7 +914,7 @@ function drawAdmin() {
 function drawFam(fam) {
   const h = $("fhead"); h.textContent = "";
   h.append(el("h2", "", fam.name), el("div", "sub", "가정 미션은 3가지예요. 하면 자녀 모두에게 똑같이 경험치가 쌓여요."));
-  const ol = el("div", "kv"); [["① 말씀 필타", "하루 한 번 +" + D.fxp.typing], ["② 축복·응원 한 줄", "하루 한 번 +" + D.fxp.bless], ["③ 학생반 식사 당번", "+" + D.fxp.meal + " (학생반 교사가 확인 후 부여)"]].forEach(([k, v]) => ol.append(el("span", "", k), el("div", "", v))); h.append(ol);
+  const ol = el("div", "kv"); [["① 말씀 필타", "한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["② 축복·응원 한 줄", "하루 한 번 +" + D.fxp.bless], ["③ 학생반 식사 당번", "+" + D.fxp.meal + " (학생반 교사가 확인 후 부여)"]].forEach(([k, v]) => ol.append(el("span", "", k), el("div", "", v))); h.append(ol);
   fam.kids.forEach(k => { const t = stat(k), d = el("div"); d.append(el("b", "", k), " · Lv." + (t.li + 1) + " " + D.levels[t.li][1] + " · " + t.xp + " XP" + (t.nxt ? " · " + t.nxt[1] + "까지 " + (t.nxt[0] - t.xp) : "")); h.append(d); });
   const bd = famDone(fam.name, "축복 한 줄"); $("fbBtn").disabled = bd; $("fbBtn").textContent = bd ? "오늘 축복을 보냈어요" : "축복 보내기"; $("fbtext").hidden = bd;
   const ml = $("fmlist"); ml.textContent = ""; const meals = (D.fmarks || []).filter(m => m.fam === fam.name && m.kind === "식사 당번").map(m => m.date).sort().reverse();
