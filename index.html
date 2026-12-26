@@ -187,6 +187,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .ok{color:var(--green)} .bad{color:#ff8d89}
 [hidden]{display:none!important}
 [data-basic] .gn{display:none!important}
+.rwd{border:1px dashed var(--gold);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5}
+.rwd b{color:var(--gold)}
+.lvup{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:20px}
+.lvup>div{background:#1b1b22;color:#fff;font-size:15px;line-height:1.5;border:2px solid var(--gold);border-radius:20px;padding:26px 20px;max-width:340px;width:100%;text-align:center;display:flex;flex-direction:column;gap:10px;animation:pop .45s ease-out}
+.lvup .em{font-size:54px;line-height:1}
+.lvup .ti{font-size:26px;font-weight:800;color:var(--gold);line-height:1.25}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.lvup>div{animation:none}}
+.gchip{border:1px solid #555;background:none;color:inherit;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;margin:2px 4px 2px 0}
+.gchip.on{border-color:var(--green);color:var(--green)}
 </style>
 </head>
 <body>
@@ -356,7 +366,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         </div>
         <div class="panel grape nt">
           <h2>레벨 현황</h2>
-          <div class="sub">경험치가 있는 사람만 보입니다. 레벨이 오른 학생에게 선물을 챙길 때 보세요.</div>
+          <div class="sub">경험치가 있는 사람만 보입니다. 레벨이 오른 학생에게 선물을 주고 단추를 눌러 기록해 두세요.</div>
           <div id="glist" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
         <div class="panel gn">
@@ -557,6 +567,7 @@ function render() {
 
   drawVine(); drawThanks();
   drawCheck();
+  checkLevelUp();
 }
 
 function card(s, countW, isMe) {
@@ -643,7 +654,10 @@ function drawVine() {
   document.querySelectorAll(".vinep").forEach(p => {
     p.textContent = "";
     const row = el("div", "vrow"); row.append(el("div", "big2", a.length + "알"), el("div", "sub", "이번 달 학생반이 함께 맺은 포도알"));
-    p.append(el("h2", "", Number(ym.slice(5)) + "월 학생반 믿음의 포도송이"), vineEl(new Array(sp.fill).fill(false), sp.full, cur), el("div", "gwho", cur.length ? "포도알을 누르면 누구의 어떤 실천인지 보여요." : ""), row, legend(a),
+    p.append(el("h2", "", Number(ym.slice(5)) + "월 학생반 믿음의 포도송이"), vineEl(new Array(sp.fill).fill(false), sp.full, cur), el("div", "gwho", cur.length ? "포도알을 누르면 누구의 어떤 실천인지 보여요." : ""), row, legend(a));
+    if (D.vineReward) { const r = el("div", "rwd"), left = 100 - cur.length;
+      r.append(el("b", "", "함께 받는 선물: " + D.vineReward), el("div", "", sp.full ? "이번 달 " + sp.full + "송이 완성! 학생반 모두가 선물을 받아요. 다음 송이까지 " + left + "알 남았어요." : "한 송이(100알)를 다 채우면 학생반 모두가 함께 받아요. 앞으로 " + left + "알!")); p.append(r); }
+    p.append(
       el("div", "sub", (BASIC ? "말씀 필타와 가정예배를" : "감사 한 줄, 말씀 필타, 가정예배를") + " 하나 실천할 때마다 학생반 포도알이 하나씩 익어요. 말씀 필타는 하루 3번까지 할 수 있어요. 100알이 차면 한 송이가 완성되고 새 송이가 시작됩니다."));
   });
 }
@@ -652,6 +666,22 @@ function myGrapes(name) {
   const mine = acts().filter(x => x.name === name).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0), per = {};
   mine.forEach(x => { per[x.date] = (per[x.date] || 0) + 1; });
   return mine.map(x => per[x.date] >= 4);
+}
+function josaRo(w) { const c = w.charCodeAt(w.length - 1) - 0xAC00; if (c < 0 || c > 11171) return "로"; const j = c % 28; return j === 0 || j === 8 ? "로" : "으로"; }
+function giftOf(name, level) { return (D.gifts || []).find(g => g.name === name && g.level === level); }
+function lvCard(name, li, first) {
+  const w = el("div", "lvup"), b = el("div"), ok = el("button", "btn", "확인"), g = giftOf(name, D.levels[li][1]);
+  ok.type = "button"; ok.onclick = () => w.remove(); w.setAttribute("role", "dialog"); w.setAttribute("aria-label", "레벨업 축하");
+  b.append(el("div", "em", "🎉"), el("div", "sub", first ? "레벨 업!" : "레벨업 인증 화면"), el("div", "ti", name + ", " + D.levels[li][1] + josaRo(D.levels[li][1]) + " 승급!"),
+    el("div", "", "Lv." + (li + 1) + " · " + stat(name).xp + " XP · " + md(D.today)),
+    el("div", g ? "sub" : "cheer", g ? "선물은 " + md(g.date) + "에 받았어요." : "이 화면을 선생님께 보여 주세요. 작은 선물이 있어요!"), ok);
+  w.append(b); document.body.append(w); ok.focus();
+}
+function checkLevelUp() {
+  if (!TME || document.querySelector(".lvup")) return;
+  const li = stat(TME.name).li, key = "lv:" + TME.name, seen = Number(store.get(key) || 0);
+  if (li > seen) lvCard(TME.name, li, true);
+  if (li !== seen) store.set(key, String(li));
 }
 /* 개인 보상은 발자취의 레벨 하나로 통합: 실천하면 경험치가 쌓이고 레벨이 오름 */
 function myVine(name) {
@@ -664,6 +694,8 @@ function myVine(name) {
   const got = t.log.filter(x => x.date === D.today).reduce((a, x) => a + x.pts, 0);
   p.append(top, bar, xpt);
   if (got) p.append(el("div", "cheer", "오늘 +" + got + " XP 쌓았어요!"));
+  if (t.li > 0) { const g = giftOf(name, D.levels[t.li][1]), bt = el("button", "gchip" + (g ? " on" : ""), g ? "선물 받음 (" + md(g.date) + ")" : "🎁 선물 받을 차례! 눌러서 선생님께 보여 주기");
+    bt.type = "button"; bt.onclick = () => lvCard(name, t.li, false); p.append(bt); }
   p.append(el("div", "sub", "말씀 필타는 한 번에 +" + D.txp.typing + ", 가정예배는 +" + D.txp.worship + ". 실천할 때마다 경험치가 쌓이고 레벨이 오르면 작은 선물이 있어요. 내 실천은 홈의 학생반 포도송이에도 한 알씩 채워져요."));
   return p;
 }
@@ -747,7 +779,13 @@ function drawAdmin() {
   const gl = $("glist"); gl.textContent = "";
   const rows = D.members.map(m => ({ name: m.name, t: stat(m.name) })).filter(r => r.t.xp > 0).sort((x, y) => y.t.xp - x.t.xp);
   if (!rows.length) gl.append(el("div", "sub", "아직 경험치가 없습니다."));
-  rows.forEach(r => { const d = el("div"); d.append(el("b", "", r.name), " Lv." + (r.t.li + 1) + " " + D.levels[r.t.li][1] + " · " + r.t.xp + " XP"); if (r.t.li > 0) d.style.color = "var(--gold)"; gl.append(d); });
+  rows.forEach(r => { const d = el("div"), h = el("div"); h.append(el("b", "", r.name), " Lv." + (r.t.li + 1) + " " + D.levels[r.t.li][1] + " · " + r.t.xp + " XP"); if (r.t.li > 0) h.style.color = "var(--gold)"; d.append(h);
+    for (let i = 1; i <= r.t.li; i++) { const lv = D.levels[i][1], g = giftOf(r.name, lv), bt = el("button", "gchip" + (g ? " on" : ""), g ? "✓ " + lv + " 선물 전달 (" + md(g.date) + ")" : lv + " 선물 아직");
+      bt.type = "button"; bt.setAttribute("aria-pressed", g ? "true" : "false");
+      bt.onclick = () => { if (!PIN) return; bt.disabled = true; call("setGift", PIN, r.name, lv, !g).then(x => { D.gifts = x; render(); }).catch(e => { bt.disabled = false; bt.textContent = String(e); }); };
+      d.append(bt); }
+    gl.append(d); });
+  if (rows.some(r => r.t.li > 0)) gl.append(el("div", "sub", "선물을 준 뒤 단추를 누르면 초록색으로 바뀌고 날짜가 남아요. 다시 누르면 취소됩니다."));
   const a = $("alist"); a.textContent = "";
   if (!D.thanks.length) a.append(el("div", "sub", "올라온 글이 없습니다."));
   D.thanks.forEach(t => a.append(noteCard(t, "admin")));
