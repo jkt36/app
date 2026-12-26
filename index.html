@@ -157,6 +157,15 @@ textarea{width:100%;min-height:96px;background:#0a0b0d;border:1px solid var(--li
 .kv span{color:var(--mute)}
 .rec{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
 .rec small{color:var(--mute);margin-right:8px}
+.how{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.how summary{font-weight:700;color:var(--gold);cursor:pointer}
+.how .kv{margin-top:10px}
+.how .lvs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.how .lvs span{border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.wk{cursor:pointer}
+.wk.sel{background:#22252e}
+.pinfo{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;font-size:14px;line-height:1.7;white-space:pre-wrap}
+.pinfo b{display:block;font-family:var(--display);font-weight:400;font-size:18px;color:var(--gold)}
 .done{color:var(--green);font-weight:700;font-size:14px}
 .vine i.g{border:0;background:radial-gradient(circle at 32% 28%,#fff3c2,#f2b824 62%,#b17d00)}
 .vine i.sel{outline:2px solid var(--gold);outline-offset:1px}
@@ -283,6 +292,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
     <!-- 구성원 -->
     <section data-view="people" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div class="panel"><h2>교문리 학생반 구성원</h2><div class="stats" id="pcount"></div><div class="legend" id="pgrade"></div></div>
       <div class="panel"><h2>선생님</h2><div class="people" id="staff"></div></div>
       <div class="panel"><h2>학생</h2><div class="legend" id="legend"></div><div id="students" style="display:flex;flex-direction:column;gap:14px"></div></div>
     </section>
@@ -293,6 +303,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
       <div class="panel">
         <h2>우리들의 발자취</h2>
         <div class="sub">한 주 한 주 함께한 걸음이 쌓입니다.</div>
+        <details class="how"><summary>경험치는 이렇게 쌓여요</summary><div id="howxp"></div></details>
         <div class="note ok" id="thint" hidden>교사 화면이 열려 있어 학생을 누르면 그 학생의 정보를 볼 수 있습니다.</div>
         <div class="grid" id="grid"></div>
       </div>
@@ -493,6 +504,12 @@ function render() {
   /* 우리들의 발자취 */
   const me = store.get("me"), grid = $("grid"); grid.textContent = "";
   students().forEach(s => { const c = card(s, countW, s.name === me); if (PIN) { c.style.cursor = "pointer"; c.tabIndex = 0; c.setAttribute("role", "button"); c.onclick = () => showStudent(s); c.onkeydown = e => { if (e.key === "Enter") showStudent(s); }; } grid.append(c); });
+  const hx = $("howxp"); hx.textContent = ""; const kvh = el("div", "kv");
+  [["출석", "한 번에 +" + D.xp.att], ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
+   ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"]]
+    .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
+  const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "", "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
+  hx.append(kvh, lvs, el("div", "sub", "2주 동안 빠짐없이 실천하면 한 레벨이 올라가요. 레벨이 오르면 작은 선물이 있어요."));
   $("thint").hidden = !PIN; if (!PIN) $("sinfo").textContent = "";
 
   /* 내 기록 */
@@ -513,9 +530,14 @@ function render() {
       if (w.memo) box.append(el("div", "sub", w.memo));
       if (held.has(w.date)) box.append(el("div", "n", D.att.filter(a => a.date === w.date).length + "명 출석"));
       else if (w.date === nextDate) box.append(el("div", "n", "다음 모임"));
+      box.tabIndex = 0; box.setAttribute("role", "button");
+      const open = () => { g.querySelectorAll(".wk.sel").forEach(x => x.classList.remove("sel")); const same = info.dataset.d === w.date; info.hidden = same; info.dataset.d = same ? "" : w.date; if (same) return;
+        box.classList.add("sel"); info.textContent = ""; info.append(el("b", "", md(w.date) + " " + w.act), w.info || "세부 안내는 준비 중입니다. 곧 올려 드릴게요."); };
+      box.onclick = open; box.onkeydown = e => { if (e.key === "Enter") open(); };
       g.append(box);
     });
-    p.append(g); plan.append(p);
+    const info = el("div", "pinfo"); info.hidden = true;
+    p.append(g, el("div", "sub", "날짜를 누르면 세부 안내가 보여요."), info); plan.append(p);
   });
   const note = el("div", "sub", "매주 안식일 오후 5시, 청소년교회에서 모입니다. 일정은 바뀔 수 있습니다."); plan.append(note);
 
@@ -523,12 +545,15 @@ function render() {
   const staff = $("staff"); staff.textContent = "";
   D.members.filter(m => m.type !== "학생").forEach(m => staff.append(person(m)));
   const sb = $("students"); sb.textContent = ""; $("legend").textContent = "";
+  const pc = $("pcount"), pg = $("pgrade"), nS = students().length, nT = D.members.length - nS; pc.textContent = ""; pg.textContent = "";
+  [["전체", (nS + nT) + "명"], ["학생", nS + "명"], ["선생님", nT + "명"]].forEach(([k, v]) => { const b = el("div"); b.append(el("b", "", v), k); pc.append(b); });
   [...new Set(students().map(s => s.grade))].forEach(g => {
     const box = el("div"); box.style.cssText = "display:flex;flex-direction:column;gap:8px";
     const list = el("div", "people"); students().filter(s => s.grade === g).forEach(m => list.append(person(m)));
     const h = el("h3", "gh"), dot = el("span", "dot"); dot.style.setProperty("--gc", gcolor(g));
     h.append(dot, g + " · " + students().filter(s => s.grade === g).length + "명"); box.append(h, list); sb.append(box);
     const chip = el("span", "chip", g); chip.style.setProperty("--gc", gcolor(g)); $("legend").append(chip);
+    const c2 = el("span", "chip", g + " " + students().filter(s => s.grade === g).length + "명"); c2.style.setProperty("--gc", gcolor(g)); pg.append(c2);
   });
 
   drawVine(); drawThanks();
