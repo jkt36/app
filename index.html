@@ -341,8 +341,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
     <!-- 출석 체크(교사) -->
     <section data-view="check" hidden style="display:flex;flex-direction:column;gap:18px">
+      <div class="hero" id="tmsg">
+        <div class="k">선생님들의 방</div>
+        <div class="qq">네가 와 줘서, 학생반이 완성돼요.</div>
+        <div style="color:#f1e6ff;line-height:1.7">여기는 선생님들이 여러분을 맞이할 준비를 하는 곳이에요. 선생님들은 여러분 한 사람 한 사람의 이름을 기억하고, 이번 주에도 만날 날을 기다리고 있어요. 잘하는 날도, 쉬어 가는 날도 괜찮아요. 있는 그대로의 네가 우리에게는 가장 큰 선물이에요.</div>
+      </div>
       <div class="panel" id="pinBox">
-        <h2>출석 체크 (선생님용)</h2>
+        <h2>교사 전용</h2>
+        <div class="sub">선생님은 교사 비밀번호를 넣어 주세요.</div>
         <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="교사 비밀번호" aria-label="교사 비밀번호">
         <button class="btn" id="pinBtn" type="button">확인</button>
         <div class="note bad" id="pinMsg"></div>
@@ -434,7 +440,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <button type="button" data-go="people">구성원</button>
   <button type="button" data-go="me">내 기록</button>
   <button type="button" data-go="steps">발자취</button>
-  <button type="button" data-go="check">출석</button>
+  <button type="button" data-go="check">교사</button>
 </div></nav>
 
 <script>
@@ -611,6 +617,7 @@ function render() {
     const c2 = el("span", "chip", g + " " + students().filter(s => s.grade === g).length + "명"); c2.style.setProperty("--gc", gcolor(g)); pg.append(c2);
   });
 
+  $("tmsg").hidden = !!PIN;
   $("board").hidden = !D.notice; if (D.notice) { $("boardT").textContent = D.notice.text; $("boardD").textContent = md(D.notice.date) + (D.notice.by ? " · " + D.notice.by : ""); }
   { const nb = $("nby"), k = store.get("nby"); if (k && document.activeElement !== nb) nb.value = k; }
   { const mf = $("mfam"), keep = mf.value; mf.textContent = ""; mf.append(new Option("가정을 골라 주세요", "")); (D.families || []).forEach(f => mf.append(new Option(f.name + " (" + f.kids.join(", ") + ")", f.name))); mf.value = keep;
