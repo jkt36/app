@@ -301,6 +301,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <div class="note" id="fbMsg"></div>
           <div id="fblist" style="display:flex;flex-direction:column;gap:8px"></div>
         </div>
+        <div class="panel" id="fwor" hidden>
+          <h2>가정예배</h2>
+          <div class="cheer" style="font-size:16px">오늘, 실제로 가정예배를 드려 주세요.</div>
+          <div class="kv"><span>①</span><div>가족이 한자리에 모입니다. 짧아도 괜찮아요.</div><span>②</span><div>기도력 또는 성경 말씀을 함께 낭독합니다.</div><span>③</span><div>가족이 함께 기도하고 마칩니다.</div></div>
+          <div class="note ok" id="fworN"></div>
+        </div>
         <div class="panel" id="fmeal" hidden>
           <h2>학생반 식사 당번</h2>
           <div>식사 당번으로 섬겨 주시면, 학생반 교사가 확인한 뒤 자녀에게 경험치를 드립니다. 따로 누르실 것은 없어요.</div>
@@ -851,7 +857,7 @@ function drawThanks() {
   $("tlogin").hidden = !!TME; $("twrite").hidden = !TME; { const o = $("blessIn"); if (o) o.remove(); }
   if (TME) {
     const fam = famOf(TME.name), FT = fam ? FMAX : TMAX;
-    document.querySelector("#twrite > .gn").style.display = fam ? "none" : ""; $("wpanel").hidden = !!fam; $("fbless").hidden = $("fmeal").hidden = $("fhead").hidden = !fam;
+    document.querySelector("#twrite > .gn").style.display = fam ? "none" : ""; $("wpanel").hidden = !!fam; $("fbless").hidden = $("fmeal").hidden = $("fhead").hidden = $("fwor").hidden = !fam;
     $("vh").textContent = fam ? "우리 집 말씀 필타" : "이번 주 말씀 필타";
     $("vhint").textContent = "바로 위 상자의 말씀만 그대로 따라 쳐 보세요. 띄어쓰기와 문장 부호는 조금 달라도 괜찮아요. " + (fam ? "가정은 하루에 " + FMAX + "번까지 할 수 있어요." : "하루에 " + TMAX + "번까지 할 수 있어요.");
     if (fam) drawFam(fam);
@@ -925,15 +931,17 @@ let NBY = "";
 function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
 function drawFam(fam) {
   const h = $("fhead"); h.textContent = "";
-  h.append(el("h2", "", fam.name), el("div", "sub", "가정 미션은 3가지예요. 하면 자녀 모두에게 똑같이 경험치가 쌓여요."));
+  h.append(el("h2", "", fam.name), el("div", "sub", "가정 미션은 4가지예요. 하면 자녀 모두에게 똑같이 경험치가 쌓여요."));
   { const tg = (D.fmarks || []).filter(m => m.fam === fam.name && m.date === D.today && FK[m.kind]), cnt = {}; let sum = 0;
     tg.forEach(m => { cnt[m.kind] = (cnt[m.kind] || 0) + 1; if (cnt[m.kind] <= (m.kind === "가정 필타" ? FMAX : 1)) sum += D.fxp[FK[m.kind][1]] || 0; });
     if (sum) h.append(el("div", "cheer", "오늘 자녀" + (fam.kids.length > 1 ? " 한 명 한 명" : "") + "에게 +" + sum + " XP를 전했어요!")); }
-  const ol = el("div", "kv"); [["① 말씀 필타", "한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["② 축복·응원 한 줄", "하루 한 번 +" + D.fxp.bless], ["③ 학생반 식사 당번", "+" + D.fxp.meal + " (학생반 교사가 확인 후 부여)"]].forEach(([k, v]) => ol.append(el("span", "", k), el("div", "", v))); h.append(ol);
+  const ol = el("div", "kv"); [["① 말씀 필타", "한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["② 축복·응원 한 줄", "하루 한 번 +" + D.fxp.bless], ["③ 가정예배", "기도력 또는 성경 말씀 낭독 후 가족 기도 · 하루 한 번 +" + D.txp.worship + " (자녀가 누릅니다)"], ["④ 학생반 식사 당번", "+" + D.fxp.meal + " (학생반 교사가 확인 후 부여)"]].forEach(([k, v]) => ol.append(el("span", "", k), el("div", "", v))); h.append(ol);
   fam.kids.forEach(k => { const t = stat(k), d = el("div"); d.append(el("b", "", k), " · Lv." + (t.li + 1) + " " + D.levels[t.li][1] + " · " + t.xp + " XP" + (t.nxt ? " · " + t.nxt[1] + "까지 " + (t.nxt[0] - t.xp) : "")); h.append(d); });
   const bd = famDone(fam.name, "축복 한 줄"); $("fbBtn").disabled = bd; $("fbBtn").textContent = bd ? "오늘 축복을 보냈어요 (자녀에게 +" + D.fxp.bless + " XP)" : "축복 보내기"; $("fbtext").hidden = bd;
   const ml = $("fmlist"); ml.textContent = ""; const meals = (D.fmarks || []).filter(m => m.fam === fam.name && m.kind === "식사 당번").map(m => m.date).sort().reverse();
   if (meals.length) meals.slice(0, 5).forEach(d => ml.append(el("div", "cheer", md(d) + " 식사 당번 확인 · 자녀에게 +" + D.fxp.meal))); else ml.append(el("div", "sub", "아직 확인된 식사 당번이 없어요."));
+  { const done = fam.kids.filter(k => (D.marks || []).some(m => m.name === k && m.date === D.today && kkey(m.kind) === "w"));
+    $("fworN").textContent = "가정예배 경험치(+" + D.txp.worship + " XP)는 예배를 드린 뒤 자녀가 자기 화면에서 \"가정예배 드렸어요\"를 눌러 받습니다. 부모님은 누르지 않으셔도 돼요." + (done.length ? " 오늘은 " + done.join(", ") + " 완료!" : ""); }
   const l = $("fblist"); l.textContent = "";
   if (FMY && FMY.length) { l.append(el("div", "stt", "보낸 글")); FMY.slice(0, 5).forEach(x => { const c = el("div", "bless"); c.append(el("small", "", md(x.date)), x.text); l.append(c); }); }
 }
