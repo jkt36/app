@@ -93,6 +93,8 @@ select,input{width:100%;background:#0a0b0d;color:var(--ink);border:1px solid var
 .pick small{display:block;color:var(--mute);font-size:11px}
 .pick[aria-pressed="true"]{background:var(--red);border-color:var(--red);font-weight:700}
 .pick[aria-pressed="true"] small{color:#ffd9d7}
+.pick.late{background:#b8730a;border-color:#b8730a}
+.pick.late small{color:#fff0d0}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .person{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:2px}
 .person b{font-family:var(--display);font-weight:400;font-size:19px}
@@ -357,7 +359,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <div class="panel">
           <h2>출석 체크</h2>
           <select id="cdate" aria-label="모임 날짜"></select>
-          <div class="sub">온 학생의 이름을 누르세요. 다시 누르면 취소됩니다.</div>
+          <div class="sub">이름을 한 번 누르면 정각 출석(빨강), 한 번 더 누르면 지각(주황), 또 누르면 취소입니다. 지각도 출석 인원과 연속 출석에는 똑같이 셉니다.</div>
           <div class="picks" id="picks"></div>
           <div class="row">
             <button class="btn" id="saveBtn" type="button">출석 저장</button>
@@ -487,11 +489,11 @@ function curMonth() {
 }
 function heldDates() { return [...new Set(D.att.map(a => a.date))].sort(); }
 function stat(name) {
-  const mine = new Set(D.att.filter(a => a.name === name).map(a => a.date));
+  const mineA = D.att.filter(a => a.name === name), mine = new Set(mineA.map(a => a.date)), lateD = new Set(mineA.filter(a => a.late).map(a => a.date));
   let xp = 0, run = 0, best = 0; const log = [];
   heldDates().forEach(d => {
     if (mine.has(d)) {
-      xp += D.xp.att; run++; log.push({ date: d, what: "출석", pts: D.xp.att });
+      const lt = lateD.has(d), ap = lt ? (D.xp.late == null ? D.xp.att : D.xp.late) : D.xp.att; xp += ap; run++; log.push({ date: d, what: lt ? "지각 출석" : "정각 출석", pts: ap });
       if (D.xp.streak && run % 3 === 0) { xp += D.xp.streak; log.push({ date: d, what: "3주 연속 출석", pts: D.xp.streak }); }
     } else run = 0;
     best = Math.max(best, run);
@@ -565,7 +567,7 @@ function render() {
   const me = store.get("me"), grid = $("grid"); grid.textContent = "";
   students().forEach(s => { const c = card(s, countW, s.name === me); if (PIN) { c.style.cursor = "pointer"; c.tabIndex = 0; c.setAttribute("role", "button"); c.onclick = () => showStudent(s); c.onkeydown = e => { if (e.key === "Enter") showStudent(s); }; } grid.append(c); });
   const hx = $("howxp"); hx.textContent = ""; const kvh = el("div", "kv");
-  [["출석", "한 번에 +" + D.xp.att], ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
+  [["정각 출석", "한 번에 +" + D.xp.att], ...(D.xp.late != null && D.xp.late !== D.xp.att ? [["지각 출석", "한 번에 +" + D.xp.late]] : []), ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
    ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"],
    ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 하루 한 번 +" + D.fxp.typing], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "선생님이 확인하고 드려요 +" + D.fxp.meal]] : [])]
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
@@ -1025,23 +1027,25 @@ function drawCheck() {
   const rw = $("rwho"); rw.textContent = ""; D.members.forEach(s => rw.append(new Option(s.name + (s.grade ? " (" + s.grade + ")" : ""), s.name))); (D.families || []).forEach(f => rw.append(new Option(f.name + " (가정)", f.name)));
   drawAdmin();
 }
+function setPick(b, st) { b.dataset.st = st; b.setAttribute("aria-pressed", st ? "true" : "false"); b.classList.toggle("late", st === "late"); b.querySelector("small").textContent = b.dataset.grade + (st === "late" ? " · 지각" : st ? " · 정각" : ""); }
 function drawPicks() {
-  const date = $("cdate").value, here = new Set(D.att.filter(a => a.date === date).map(a => a.name)), box = $("picks"); box.textContent = "";
+  const date = $("cdate").value, here = new Map(D.att.filter(a => a.date === date).map(a => [a.name, a.late ? "late" : "on"])), box = $("picks"); box.textContent = "";
   students().forEach(s => {
-    const b = el("button", "pick"); b.type = "button"; b.dataset.name = s.name; b.setAttribute("aria-pressed", here.has(s.name) ? "true" : "false");
-    b.append(s.name, el("small", "", s.grade));
-    b.addEventListener("click", () => { b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"); count(); });
+    const b = el("button", "pick"); b.type = "button"; b.dataset.name = s.name; b.dataset.grade = s.grade;
+    b.append(s.name, el("small", "", s.grade)); setPick(b, here.get(s.name) || "");
+    b.addEventListener("click", () => { setPick(b, b.dataset.st === "" ? "on" : b.dataset.st === "on" ? "late" : ""); count(); });
     box.append(b);
   });
   count();
 }
 function picked() { return [...document.querySelectorAll("#picks .pick[aria-pressed='true']")].map(b => b.dataset.name); }
-function count() { $("saveBtn").textContent = "출석 저장 (" + picked().length + "명)"; $("saveMsg").textContent = ""; }
+function pickedLate() { return [...document.querySelectorAll("#picks .pick.late")].map(b => b.dataset.name); }
+function count() { const l = pickedLate().length; $("saveBtn").textContent = "출석 저장 (" + picked().length + "명" + (l ? ", 그중 지각 " + l + "명" : "") + ")"; $("saveMsg").textContent = ""; }
 $("saveBtn").addEventListener("click", () => {
-  const date = $("cdate").value, names = picked(), btn = $("saveBtn"); btn.disabled = true;
-  call("saveAttendance", PIN, date, names).then(() => call("getData", store.get("code"))).then(d => {
+  const date = $("cdate").value, names = picked(), late = pickedLate(), btn = $("saveBtn"); btn.disabled = true;
+  call("saveAttendance", PIN, date, names, late).then(() => call("getData", store.get("code"))).then(d => {
     D = d; render(); $("cdate").value = date; drawPicks();
-    $("saveMsg").className = "note ok"; $("saveMsg").textContent = md(date) + " 출석 " + names.length + "명을 저장했습니다.";
+    $("saveMsg").className = "note ok"; $("saveMsg").textContent = md(date) + " 출석 " + names.length + "명" + (late.length ? "(지각 " + late.length + "명 포함)" : "") + "을 저장했습니다.";
   }).catch(e => { $("saveMsg").className = "note bad"; $("saveMsg").textContent = "저장하지 못했습니다: " + e; })
     .then(() => { btn.disabled = false; });
 });
