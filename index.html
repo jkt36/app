@@ -253,6 +253,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <select id="who" aria-label="내 이름 고르기"></select>
       </div>
       <div id="meBox" style="display:flex;flex-direction:column;gap:18px"></div>
+      <div class="panel"><details class="how" open><summary>경험치는 이렇게 쌓여요</summary><div id="howxp2"></div></details></div>
     </section>
 
 
@@ -571,13 +572,13 @@ function render() {
   /* 우리들의 발자취 */
   const me = store.get("me"), grid = $("grid"); SI.remove(); grid.textContent = "";
   students().forEach(s => { const c = card(s, countW, s.name === me); if (PIN) { c.style.cursor = "pointer"; c.tabIndex = 0; c.setAttribute("role", "button"); c.onclick = () => showStudent(s, c); c.onkeydown = e => { if (e.key === "Enter") showStudent(s, c); }; } grid.append(c); if (PIN && SOPEN === s.name) c.after(SI); });
-  const hx = $("howxp"); hx.textContent = ""; const kvh = el("div", "kv");
+  ["howxp", "howxp2"].forEach(hid => { const hx = $(hid); hx.textContent = ""; const kvh = el("div", "kv");
   [["정각 출석", "한 번에 +" + D.xp.att], ...(D.xp.late != null && D.xp.late !== D.xp.att ? [["지각 출석", "한 번에 +" + D.xp.late]] : []), ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
    ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"],
    ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "선생님이 확인하고 드려요 +" + D.fxp.meal]] : [])]
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
   const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "", "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
-  hx.append(kvh, lvs, el("div", "sub", "처음 2주를 빠짐없이 실천하면 주전으로 올라가요. 레벨이 오르면 작은 선물이 있어요."));
+  hx.append(kvh, lvs, el("div", "sub", "처음 2주를 빠짐없이 실천하면 주전으로 올라가요. 레벨이 오르면 작은 선물이 있어요.")); });
   $("thint").hidden = !PIN; if (!PIN) { SI.textContent = ""; SOPEN = ""; }
 
   /* 내 기록 */
