@@ -509,7 +509,7 @@ function render() {
    ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"]]
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
   const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "", "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
-  hx.append(kvh, lvs, el("div", "sub", "2주 동안 빠짐없이 실천하면 한 레벨이 올라가요. 레벨이 오르면 작은 선물이 있어요."));
+  hx.append(kvh, lvs, el("div", "sub", "처음 2주를 빠짐없이 실천하면 주전으로 올라가요. 레벨이 오르면 작은 선물이 있어요."));
   $("thint").hidden = !PIN; if (!PIN) $("sinfo").textContent = "";
 
   /* 내 기록 */
