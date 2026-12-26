@@ -776,11 +776,17 @@ $("taddBtn").addEventListener("click", () => {
   TTAB = "lounge";
   act("개인 감사", text, $("taddBtn"), m, "감사를 나눴어요. 포도알이 익어 가요!").then(ok => { if (ok) $("ttext").value = ""; $("taddBtn").disabled = false; });
 });
-$("vtext").addEventListener("paste", e => e.preventDefault());
+/* 붙여넣기 막기: 붙여넣기·끌어다 놓기를 막고, 한 번에 여러 글자가 들어오면 되돌림 */
+(() => { const v = $("vtext"); let prev = "";
+  const warn = () => { const m = $("vMsg"); m.className = "note bad"; m.textContent = "붙여넣기는 안 돼요. 한 글자씩 직접 쳐 주세요."; };
+  ["paste", "drop"].forEach(t => v.addEventListener(t, e => { e.preventDefault(); warn(); }));
+  v.addEventListener("beforeinput", e => { if (/^insertFrom(Paste|Drop|Yank)|insertReplacementText/.test(e.inputType || "")) { e.preventDefault(); warn(); } });
+  v.addEventListener("input", () => { if (v.value.length - prev.length > 8) { v.value = prev; warn(); } else prev = v.value; });
+})();
 $("vBtn").addEventListener("click", () => {
   const text = $("vtext").value.trim(), m = $("vMsg");
   if (!text) { m.className = "note bad"; m.textContent = "말씀을 따라 쳐 주세요."; return; }
-  act("말씀 필타", text, $("vBtn"), m, "말씀을 마음에 새겼어요. 포도알이 익어 가요!").then(ok => { if (ok) $("vtext").value = ""; $("vBtn").disabled = false; drawThanks(); });
+  act("말씀 필타", text, $("vBtn"), m, "말씀을 마음에 새겼어요. 포도알이 익어 가요!").then(ok => { if (ok) { $("vtext").value = ""; $("vtext").dispatchEvent(new Event("input")); } $("vBtn").disabled = false; drawThanks(); });
 });
 $("wBtn").addEventListener("click", () => { act("가정예배 인증", "", $("wBtn"), $("wMsg"), "가정예배를 기록했어요. 포도알이 익어 가요!").then(() => drawThanks()); });
 $("resetBtn").addEventListener("click", () => {
