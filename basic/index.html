@@ -356,6 +356,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <div class="note bad" id="pinMsg"></div>
       </div>
       <div id="checkBox" hidden style="display:flex;flex-direction:column;gap:18px">
+        <div class="note ok" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>이 기기는 교사 화면으로 열려 있어요. 다음에 들어와도 유지됩니다.</span><button class="hb x" id="tOut" type="button" style="flex:none">교사 화면 닫기</button></div>
         <div class="panel">
           <h2>출석 체크</h2>
           <select id="cdate" aria-label="모임 날짜"></select>
@@ -466,10 +467,14 @@ const KLIST = BASIC ? [["t", "kt"], ["w", "kw"]] : [["n", "kn"], ["t", "kt"], ["
 let D = null, PIN = "";
 if (BASIC) document.addEventListener("DOMContentLoaded", () => { $("navT").textContent = "말씀"; $("heroK").textContent = "오늘도, 말씀"; $("heroQ").textContent = "말씀 필타와 가정예배"; });
 
+function openTeacher(v) { PIN = v; store.set("tk", v); $("pinBox").hidden = true; $("checkBox").hidden = false; render(); }
+function closeTeacher() { PIN = ""; store.set("tk", ""); $("pinBox").hidden = false; $("checkBox").hidden = true; $("pin").value = ""; render(); }
+/* 이 기기에서 교사로 한 번 열었으면 다음에도 교사 화면 유지. 비밀번호가 바뀌었으면 자동으로 닫힘 */
+function keepTeacher() { const v = store.get("tk"); if (!v || PIN) return; call("checkPin", v).then(() => openTeacher(v)).catch(e => { if (String(e).includes("비밀번호")) store.set("tk", ""); }); }
 function start() {
   call("getData", store.get("code")).then(d => {
     if (d.locked) { $("gate").hidden = false; $("month").textContent = ""; return; }
-    D = d; $("gate").hidden = true; $("views").hidden = false; $("nav").hidden = false; render(); loadMine().catch(() => {});
+    D = d; $("gate").hidden = true; $("views").hidden = false; $("nav").hidden = false; render(); loadMine().catch(() => {}); keepTeacher();
   }).catch(e => { $("month").textContent = "불러오지 못했습니다. 잠시 후 다시 열어 주세요. (" + e + ")"; });
 }
 $("codeBtn").addEventListener("click", () => {
@@ -1013,9 +1018,10 @@ $("vsetBtn").addEventListener("click", () => {
 });
 
 /* ───── 출석 체크(교사) ───── */
+$("tOut").addEventListener("click", closeTeacher);
 $("pinBtn").addEventListener("click", () => {
   const v = $("pin").value.trim(); $("pinMsg").textContent = "";
-  call("checkPin", v).then(() => { PIN = v; $("pinBox").hidden = true; $("checkBox").hidden = false; render(); })
+  call("checkPin", v).then(() => openTeacher(v))
     .catch(e => { $("pinMsg").textContent = e; });
 });
 function drawCheck() {
