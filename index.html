@@ -725,8 +725,9 @@ function drawThanks() {
     if (D.verse) vb.append(el("b", "", D.verse.ref), D.verse.text); else vb.append("이번 주 말씀이 아직 준비되지 않았어요. 선생님이 곧 올려 주실 거예요.");
     const vn = $("vnote"); $("vnoteW").hidden = !(D.verse && D.verse.note); vn.textContent = D.verse && D.verse.note ? D.verse.note : "";
     const tn = todayN("t"), td = tn >= TMAX; $("vform").hidden = td || !D.verse;
-    $("vcnt").textContent = D.verse ? "오늘 " + tn + " / " + TMAX + "번" + (td ? " · 오늘 필타 완료! 내일 또 만나요." : tn ? " · 한 번 더 마음에 새겨 볼까요?" : "") : "";
-    $("vcnt").className = td ? "done" : "sub";
+    const vc = $("vcnt"); vc.textContent = ""; vc.className = td ? "done" : tn ? "cheer" : "sub"; vc.style.textAlign = "left";
+    if (D.verse) { const dots = el("span"); dots.style.cssText = "letter-spacing:3px;margin-right:8px"; dots.textContent = "●".repeat(tn) + "○".repeat(TMAX - tn);
+      vc.append(dots, tn === 0 ? "오늘 " + TMAX + "번까지 할 수 있어요. 첫 번째 필타를 시작해 볼까요?" : td ? "오늘 " + TMAX + "번을 모두 채웠어요! 말씀이 마음에 새겨졌어요. 내일 또 만나요 ^^" : TMAX - tn === 1 ? tn + "번째 필타 완료! 마지막 한 번 남았어요. 힘내요 ^^" : tn + "번째 필타 완료! 앞으로 " + (TMAX - tn) + "번 더 할 수 있어요 ^^"); }
     const wd = doneToday("w"); $("wBtn").disabled = wd; $("wBtn").textContent = wd ? "오늘 가정예배 완료" : "가정예배 드렸어요";
     const tc = $("tcal"); tc.textContent = ""; tc.append(myVine(TME.name), calPanel(TME.name));
   }
@@ -786,7 +787,7 @@ $("taddBtn").addEventListener("click", () => {
 $("vBtn").addEventListener("click", () => {
   const text = $("vtext").value.trim(), m = $("vMsg");
   if (!text) { m.className = "note bad"; m.textContent = "말씀을 따라 쳐 주세요."; return; }
-  act("말씀 필타", text, $("vBtn"), m, "말씀을 마음에 새겼어요. 포도알이 익어 가요!").then(ok => { if (ok) { $("vtext").value = ""; $("vtext").dispatchEvent(new Event("input")); } $("vBtn").disabled = false; drawThanks(); });
+  act("말씀 필타", text, $("vBtn"), m, "").then(ok => { if (ok) { $("vtext").value = ""; $("vtext").dispatchEvent(new Event("input")); } $("vBtn").disabled = false; drawThanks(); });
 });
 $("wBtn").addEventListener("click", () => { act("가정예배 인증", "", $("wBtn"), $("wMsg"), "가정예배를 기록했어요. 포도알이 익어 가요!").then(() => drawThanks()); });
 $("resetBtn").addEventListener("click", () => {
