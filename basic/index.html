@@ -262,14 +262,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <div class="panel">
           <h2>이번 주 말씀 필타</h2>
           <div class="vbox" id="vbox"></div>
-          <div class="vnote" id="vnote" hidden></div>
           <div id="vform" style="display:flex;flex-direction:column;gap:12px">
-            <div class="sub">위 말씀을 그대로 따라 쳐 보세요. 띄어쓰기와 문장 부호는 조금 달라도 괜찮아요. 하루에 3번까지 할 수 있어요.</div>
+            <div class="sub">바로 위 상자의 말씀만 그대로 따라 쳐 보세요. 띄어쓰기와 문장 부호는 조금 달라도 괜찮아요. 하루에 3번까지 할 수 있어요.</div>
             <textarea id="vtext" maxlength="600" placeholder="말씀을 여기에 따라 쳐 보세요." aria-label="말씀 필타" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
             <button class="btn gp" id="vBtn" type="button">제출하기</button>
           </div>
           <div class="sub" id="vcnt"></div>
           <div class="note" id="vMsg"></div>
+          <div id="vnoteW" hidden style="display:flex;flex-direction:column;gap:6px"><div class="stt" style="color:#d3b4ff;font-weight:700;font-size:13px">말씀의 의미 (읽기만 해요)</div><div class="vnote" id="vnote"></div></div>
         </div>
         <div class="panel">
           <h2>가정예배</h2>
@@ -723,7 +723,7 @@ function drawThanks() {
     $("twho").textContent = TME.name + "의 감사 한 줄";
     const vb = $("vbox"); vb.textContent = "";
     if (D.verse) vb.append(el("b", "", D.verse.ref), D.verse.text); else vb.append("이번 주 말씀이 아직 준비되지 않았어요. 선생님이 곧 올려 주실 거예요.");
-    const vn = $("vnote"); vn.hidden = !(D.verse && D.verse.note); vn.textContent = D.verse && D.verse.note ? D.verse.note : "";
+    const vn = $("vnote"); $("vnoteW").hidden = !(D.verse && D.verse.note); vn.textContent = D.verse && D.verse.note ? D.verse.note : "";
     const tn = todayN("t"), td = tn >= TMAX; $("vform").hidden = td || !D.verse;
     $("vcnt").textContent = D.verse ? "오늘 " + tn + " / " + TMAX + "번" + (td ? " · 오늘 필타 완료! 내일 또 만나요." : tn ? " · 한 번 더 마음에 새겨 볼까요?" : "") : "";
     $("vcnt").className = td ? "done" : "sub";
