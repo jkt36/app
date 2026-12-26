@@ -242,7 +242,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
       <div class="hero">
         <div class="k" id="heroK">오늘도, 감사</div>
         <div class="qq" id="heroQ">감사 한 줄, 말씀 필타, 가정예배</div>
-        <div class="sub" style="color:#e5d4ff">하나를 실천할 때마다 믿음의 포도알이 하나씩 익어요.</div>
+        <div class="sub" style="color:#e5d4ff">실천할 때마다 경험치가 쌓이고 레벨이 올라가요.</div>
       </div>
       <div class="panel" id="tlogin">
         <h2>내 이름으로 열기</h2>
@@ -287,7 +287,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         </div>
         <div class="tlist" id="tlist"></div>
       </div>
-      <div class="panel grape vinep nt"></div>
     </section>
 
     <!-- 구성원 -->
@@ -356,8 +355,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <div class="note" id="vsetMsg"></div>
         </div>
         <div class="panel grape nt">
-          <h2>포도송이 완성한 학생</h2>
-          <div class="sub">100알을 채울 때마다 한 송이입니다. 선물 챙길 때 보세요.</div>
+          <h2>레벨 현황</h2>
+          <div class="sub">경험치가 있는 사람만 보입니다. 레벨이 오른 학생에게 선물을 챙길 때 보세요.</div>
           <div id="glist" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
         <div class="panel gn">
@@ -582,9 +581,9 @@ function drawMe(countW) {
   box.append(card(s, countW, true));
   const p1 = el("div", "panel"); p1.append(el("h2", "", "올해 기록"));
   const stats = el("div", "stats");
-  [["출석", t.count + "번"], ["믿음의 포도알", t.grapes + "알"], ["경험치", t.xp + ""]].filter(x => NOTES || x[0] !== "믿음의 포도알").forEach(([k, v]) => { const b = el("div"); b.append(el("b", "", v), k); stats.append(b); });
+  [["출석", t.count + "번"], ["말씀·예배 실천", t.grapes + "번"], ["경험치", t.xp + ""]].filter(x => NOTES || true).forEach(([k, v]) => { const b = el("div"); b.append(el("b", "", v), k); stats.append(b); });
   p1.append(stats); box.append(p1);
-  if (NOTES) box.append(myVine(name), calPanel(name));
+  box.append(calPanel(name));
   const p2 = el("div", "panel"); p2.append(el("h2", "", "내 발자취"));
   const log = el("div", "log");
   if (!t.log.length) log.append(el("div", "sub", "아직 기록이 없습니다. 첫 모임에서 만나요!" + (BASIC ? " 말씀 필타와 가정예배도 여기에 쌓입니다." : " 감사, 말씀 필타, 가정예배도 여기에 쌓입니다.")));
@@ -654,16 +653,18 @@ function myGrapes(name) {
   mine.forEach(x => { per[x.date] = (per[x.date] || 0) + 1; });
   return mine.map(x => per[x.date] >= 4);
 }
+/* 개인 보상은 발자취의 레벨 하나로 통합: 실천하면 경험치가 쌓이고 레벨이 오름 */
 function myVine(name) {
-  const g = myGrapes(name), sp = split(g.length), p = el("div", "panel grape");
-  const row = el("div", "vrow"); row.append(el("div", "big2", sp.fill + "알"), el("div", "sub", "/ 100알"));
-  p.append(el("h2", "", name + "의 믿음의 포도송이"), vineEl(g.slice(sp.full * 100), sp.full), row);
-  const left = 100 - sp.fill;
-  const cheer = sp.fill === 100 ? "송이 완성! 선생님께 알려 주세요. 선물이 기다려요." : sp.fill >= 75 ? "75알 돌파! 이제 " + left + "알만 더 채우면 완성이에요." : sp.fill >= 50 ? "50알 돌파! 벌써 절반을 넘었어요." : sp.fill >= 25 ? "25알 돌파! 좋은 출발이에요." : "";
-  if (cheer) p.append(el("div", "cheer", cheer));
-  const gl = el("div", "vleg"), s1 = el("span", "lg"), s2 = el("span", "lg");
-  s1.append(el("u", "kn"), "실천 하나에 한 알"); s2.append(el("u", "kt"), "하루에 4알을 채운 날은 금빛 알"); gl.append(s1, s2);
-  p.append(gl, el("div", "sub", "말씀 필타는 하루 3번까지, 가정예배는 하루 1번 채워져요. 달이 바뀌어도 이어서 채우고, 100알로 한 송이를 완성하면 특별한 선물이 있어요."));
+  const t = stat(name), p = el("div", "panel"), top = el("div", "top");
+  top.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px";
+  top.append(el("h2", "", name + "의 레벨"), el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
+  const bar = el("div", "xp"), inner = el("i"), lo = D.levels[t.li][0], hi = t.nxt ? t.nxt[0] : lo + 1;
+  inner.style.width = Math.min(100, (t.xp - lo) / (hi - lo) * 100) + "%"; bar.append(inner);
+  const xpt = el("div", "xpt"); xpt.append(el("span", "", t.xp + " XP"), el("span", "", t.nxt ? t.nxt[1] + "까지 " + (t.nxt[0] - t.xp) : "최고 레벨"));
+  const got = t.log.filter(x => x.date === D.today).reduce((a, x) => a + x.pts, 0);
+  p.append(top, bar, xpt);
+  if (got) p.append(el("div", "cheer", "오늘 +" + got + " XP 쌓았어요!"));
+  p.append(el("div", "sub", "말씀 필타는 한 번에 +" + D.txp.typing + ", 가정예배는 +" + D.txp.worship + ". 실천할 때마다 경험치가 쌓이고 레벨이 오르면 작은 선물이 있어요. 내 실천은 홈의 학생반 포도송이에도 한 알씩 채워져요."));
   return p;
 }
 function calPanel(name) {
@@ -743,9 +744,9 @@ function drawThanks() {
 }
 function drawAdmin() {
   const gl = $("glist"); gl.textContent = "";
-  const rows = D.members.map(m => ({ name: m.name, n: myGrapes(m.name).length })).filter(r => r.n > 0).sort((x, y) => y.n - x.n);
-  if (!rows.length) gl.append(el("div", "sub", "아직 포도알이 없습니다."));
-  rows.forEach(r => { const d = el("div"); d.append(el("b", "", r.name), " " + (r.n >= 100 ? "완성 " + Math.floor(r.n / 100) + "송이 · " : "") + "지금까지 " + r.n + "알"); if (r.n >= 100) d.style.color = "var(--gold)"; gl.append(d); });
+  const rows = D.members.map(m => ({ name: m.name, t: stat(m.name) })).filter(r => r.t.xp > 0).sort((x, y) => y.t.xp - x.t.xp);
+  if (!rows.length) gl.append(el("div", "sub", "아직 경험치가 없습니다."));
+  rows.forEach(r => { const d = el("div"); d.append(el("b", "", r.name), " Lv." + (r.t.li + 1) + " " + D.levels[r.t.li][1] + " · " + r.t.xp + " XP"); if (r.t.li > 0) d.style.color = "var(--gold)"; gl.append(d); });
   const a = $("alist"); a.textContent = "";
   if (!D.thanks.length) a.append(el("div", "sub", "올라온 글이 없습니다."));
   D.thanks.forEach(t => a.append(noteCard(t, "admin")));
