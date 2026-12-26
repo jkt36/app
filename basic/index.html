@@ -299,9 +299,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         </div>
         <div class="panel" id="fmeal" hidden>
           <h2>학생반 식사 당번</h2>
-          <div>학생반 식사 당번으로 섬기셨나요? 섬긴 날에 눌러 주세요. (일주일에 한 번)</div>
-          <button class="btn gp" id="fmBtn" type="button">식사 당번 했어요</button>
-          <div class="note" id="fmMsg"></div>
+          <div>식사 당번으로 섬겨 주시면, 학생반 교사가 확인한 뒤 자녀에게 경험치를 드립니다. 따로 누르실 것은 없어요.</div>
+          <div id="fmlist" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
         <div class="panel" id="wpanel">
           <h2>가정예배</h2>
@@ -390,8 +389,17 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <h2>학생반 알림장 쓰기</h2>
           <div class="sub">홈 화면 맨 위 칠판에 보입니다. 이번 주 소식이나 다음 주 안내를 적어 주세요. 비우고 저장하면 칠판이 사라집니다.</div>
           <textarea id="ntext" maxlength="1000" placeholder="예) 1월 2일 안식일 오후 5시, 청소년교회에서 만나요!&#10;준비물: 성경, 편한 옷" aria-label="알림장 내용" style="min-height:120px"></textarea>
+          <select id="nby" aria-label="글쓴이"><option value="정관T">글쓴이: 정관T</option><option value="상경T">글쓴이: 상경T</option><option value="명서P">글쓴이: 명서P</option></select>
           <button class="btn" id="nBtn" type="button">알림장 저장</button>
           <div class="note" id="nMsg"></div>
+        </div>
+        <div class="panel">
+          <h2>식사 당번 경험치 주기</h2>
+          <div class="sub">식사 당번으로 섬긴 가정을 고르면 그 가정의 자녀 모두에게 경험치가 쌓입니다. 오늘 날짜로 기록되고, 같은 날 다시 주어도 한 번만 셉니다.</div>
+          <select id="mfam" aria-label="가정"></select>
+          <button class="btn" id="mBtn" type="button">식사 당번 경험치 주기</button>
+          <div class="note" id="mMsg"></div>
+          <div id="mlist" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
         <div class="panel grape nt">
           <h2>칭찬·격려 메모</h2>
@@ -553,7 +561,7 @@ function render() {
   const hx = $("howxp"); hx.textContent = ""; const kvh = el("div", "kv");
   [["출석", "한 번에 +" + D.xp.att], ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
    ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"],
-   ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 하루 한 번 +" + D.fxp.typing], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "부모님이 섬기면 +" + D.fxp.meal]] : [])]
+   ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 하루 한 번 +" + D.fxp.typing], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "선생님이 확인하고 드려요 +" + D.fxp.meal]] : [])]
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
   const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "", "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
   hx.append(kvh, lvs, el("div", "sub", "처음 2주를 빠짐없이 실천하면 주전으로 올라가요. 레벨이 오르면 작은 선물이 있어요."));
@@ -603,7 +611,12 @@ function render() {
     const c2 = el("span", "chip", g + " " + students().filter(s => s.grade === g).length + "명"); c2.style.setProperty("--gc", gcolor(g)); pg.append(c2);
   });
 
-  $("board").hidden = !D.notice; if (D.notice) { $("boardT").textContent = D.notice.text; $("boardD").textContent = md(D.notice.date) + " 선생님이 씀"; }
+  $("board").hidden = !D.notice; if (D.notice) { $("boardT").textContent = D.notice.text; $("boardD").textContent = md(D.notice.date) + (D.notice.by ? " · " + D.notice.by : ""); }
+  { const nb = $("nby"), k = store.get("nby"); if (k && document.activeElement !== nb) nb.value = k; }
+  { const mf = $("mfam"), keep = mf.value; mf.textContent = ""; mf.append(new Option("가정을 골라 주세요", "")); (D.families || []).forEach(f => mf.append(new Option(f.name + " (" + f.kids.join(", ") + ")", f.name))); mf.value = keep;
+    const ml = $("mlist"); ml.textContent = ""; const ms = (D.fmarks || []).filter(m => m.kind === "식사 당번").sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 8);
+    if (ms.length) ml.append(el("div", "stt", "최근에 드린 기록"));
+    ms.forEach(m => { const d = el("div"); d.append(md(m.date) + " · " + m.fam + " "); if (m.date === D.today) { const x = el("button", "gchip", "취소"); x.type = "button"; x.onclick = () => { if (!PIN) return; x.disabled = true; call("giveMeal", PIN, m.fam, false).then(r => { D.fmarks = r; render(); }).catch(e => { x.textContent = String(e); }); }; d.append(x); } ml.append(d); }); }
   { const nt = $("ntext"); if (nt && document.activeElement !== nt && !nt.value) nt.value = D.notice ? D.notice.text : ""; }
   drawVine(); drawThanks();
   drawCheck();
@@ -885,10 +898,12 @@ function drawAdmin() {
 }
 function drawFam(fam) {
   const h = $("fhead"); h.textContent = "";
-  h.append(el("h2", "", fam.name), el("div", "sub", "가정이 미션을 하면 자녀 모두에게 똑같이 경험치가 쌓여요. 말씀 필타 +" + D.fxp.typing + ", 축복·응원 한 줄 +" + D.fxp.bless + ", 식사 당번 +" + D.fxp.meal + "."));
+  h.append(el("h2", "", fam.name), el("div", "sub", "가정 미션은 3가지예요. 하면 자녀 모두에게 똑같이 경험치가 쌓여요."));
+  const ol = el("div", "kv"); [["① 말씀 필타", "하루 한 번 +" + D.fxp.typing], ["② 축복·응원 한 줄", "하루 한 번 +" + D.fxp.bless], ["③ 학생반 식사 당번", "+" + D.fxp.meal + " (학생반 교사가 확인 후 부여)"]].forEach(([k, v]) => ol.append(el("span", "", k), el("div", "", v))); h.append(ol);
   fam.kids.forEach(k => { const t = stat(k), d = el("div"); d.append(el("b", "", k), " · Lv." + (t.li + 1) + " " + D.levels[t.li][1] + " · " + t.xp + " XP" + (t.nxt ? " · " + t.nxt[1] + "까지 " + (t.nxt[0] - t.xp) : "")); h.append(d); });
   const bd = famDone(fam.name, "축복 한 줄"); $("fbBtn").disabled = bd; $("fbBtn").textContent = bd ? "오늘 축복을 보냈어요" : "축복 보내기"; $("fbtext").hidden = bd;
-  const md7 = famDone(fam.name, "식사 당번", dayAdd(D.today, -6)); $("fmBtn").disabled = md7; $("fmBtn").textContent = md7 ? "이번 주 식사 당번 기록 완료" : "식사 당번 했어요";
+  const ml = $("fmlist"); ml.textContent = ""; const meals = (D.fmarks || []).filter(m => m.fam === fam.name && m.kind === "식사 당번").map(m => m.date).sort().reverse();
+  if (meals.length) meals.slice(0, 5).forEach(d => ml.append(el("div", "cheer", md(d) + " 식사 당번 확인 · 자녀에게 +" + D.fxp.meal))); else ml.append(el("div", "sub", "아직 확인된 식사 당번이 없어요."));
   const l = $("fblist"); l.textContent = "";
   if (FMY && FMY.length) { l.append(el("div", "stt", "보낸 글")); FMY.slice(0, 5).forEach(x => { const c = el("div", "bless"); c.append(el("small", "", md(x.date)), x.text); l.append(c); }); }
 }
@@ -937,9 +952,11 @@ $("vBtn").addEventListener("click", () => {
 $("fbBtn").addEventListener("click", () => { const text = $("fbtext").value.trim(), m = $("fbMsg");
   if (!text) { m.className = "note bad"; m.textContent = "자녀에게 전할 축복이나 응원을 한 줄 적어 주세요."; return; }
   famAct("축복 한 줄", text, $("fbBtn"), m, "축복을 보냈어요. 자녀에게 경험치도 전해졌어요!").then(ok => { if (ok) $("fbtext").value = ""; drawThanks(); }); });
-$("fmBtn").addEventListener("click", () => { famAct("식사 당번", "", $("fmBtn"), $("fmMsg"), "섬겨 주셔서 감사합니다! 자녀에게 경험치가 전해졌어요.").then(() => drawThanks()); });
+$("mBtn").addEventListener("click", () => { const m = $("mMsg"), b = $("mBtn"), f = $("mfam").value; if (!f) { m.className = "note bad"; m.textContent = "가정을 골라 주세요."; return; } b.disabled = true;
+  call("giveMeal", PIN, f, true).then(x => { D.fmarks = x; render(); m.className = "note ok"; m.textContent = f + "에 식사 당번 경험치를 드렸습니다."; })
+    .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; }); });
 $("nBtn").addEventListener("click", () => { const m = $("nMsg"), b = $("nBtn"); b.disabled = true;
-  call("setNotice", PIN, $("ntext").value.trim()).then(reload).then(() => { m.className = "note ok"; m.textContent = "알림장을 저장했습니다. 홈 화면에서 확인해 보세요."; })
+  store.set("nby", $("nby").value); call("setNotice", PIN, $("ntext").value.trim(), $("nby").value).then(reload).then(() => { m.className = "note ok"; m.textContent = "알림장을 저장했습니다. 홈 화면에서 확인해 보세요."; })
     .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; }); });
 $("wBtn").addEventListener("click", () => { act("가정예배 인증", "", $("wBtn"), $("wMsg"), "가정예배를 기록했어요. 포도알이 익어 가요!").then(() => drawThanks()); });
 $("resetBtn").addEventListener("click", () => {
