@@ -756,7 +756,7 @@ const targs = () => [store.get("code"), TME.name, TME.pin];
 function reload() { return call("getData", store.get("code"), PIN).then(d => { D = d; render(); }); }
 function loadMine() {
   if (!TME) return Promise.resolve();
-  if (famOf(TME.name)) return call("famTalk", ...targs()).then(r => { FMY = r; drawThanks(); });
+  if (famOf(TME.name)) { TFR = null; return call("famTalk", ...targs()).then(r => { FMY = r; drawThanks(); }); }
   return Promise.all([call("myThanks", ...targs()), kidFams(TME.name).length ? call("famTalk", ...targs()) : [], isT(TME.name) ? [] : call("tFor", ...targs()).catch(() => [])]).then(r => { TMY = r[0]; TBL = r[1]; TFR = r[2]; drawThanks(); });
 }
 /* 실천 하나(사람·날짜·종류)가 포도알 하나 */
@@ -904,7 +904,7 @@ function drawThanks() {
   if ((D.families || []).length) { const og = document.createElement("optgroup"); og.label = "학부모 (가정)"; D.families.filter(f => !isT(f.name)).forEach(f => og.append(new Option(f.name, f.name))); tn.append(og); }
   if (D.test) { const og = document.createElement("optgroup"); og.label = "체험 계정 (교사 기기에서만 보여요)"; og.append(new Option(D.test.kid + " (학생 체험)", D.test.kid), new Option(D.test.fam + " (학부모 체험)", D.test.fam)); tn.append(og); }
   if (D.members.some(s => s.name === keep) || famOf(keep) || isT(keep)) tn.value = keep;
-  $("tlogin").hidden = !!TME; $("twrite").hidden = !TME; { const o = $("blessIn"); if (o) o.remove(); }
+  $("tlogin").hidden = !!TME; $("twrite").hidden = !TME; { const o = $("blessIn"); if (o) o.remove(); const o2 = $("tIn"); if (o2) o2.remove(); }
   if (TME) {
     const fam = famOf(TME.name), FT = fam ? FMAX : TMAX;
     document.querySelector("#twrite > .gn").style.display = fam ? "none" : ""; $("wpanel").hidden = !!fam; $("fbless").hidden = $("fmeal").hidden = $("fhead").hidden = $("fwor").hidden = !fam;
@@ -922,7 +922,7 @@ function drawThanks() {
     const wd = doneToday("w"); $("wBtn").disabled = wd; $("wBtn").textContent = wd ? "오늘 가정예배 완료 (+" + D.txp.worship + " XP)" : "가정예배 드렸어요";
     const tc = $("tcal"); tc.textContent = "";
     if (!fam) { if (kidFams(TME.name).length) { const bp = kidTalk(); $("twrite").insertBefore(bp, $("twrite").firstChild); }
-      if (TFR && TFR.length) $("twrite").insertBefore(tPanel(), $("twrite").firstChild);
+      if (TFR && TFR.length && !isT(TME.name)) $("twrite").insertBefore(tPanel(), $("twrite").firstChild);
       tc.append(myVine(TME.name), calPanel(TME.name)); }
   }
   document.querySelectorAll("#ttab button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === TTAB ? "true" : "false"));
