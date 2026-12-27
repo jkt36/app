@@ -217,6 +217,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .cheerl .ci span{flex:1;min-width:0}
 .cheerl .ci small{flex:none;color:#8d93a0;font-size:11px}
 .cheerl .ci button{flex:none;border:0;background:none;color:#8d93a0;font:inherit;font-size:12px;text-decoration:underline;padding:0}
+.cw{display:flex;flex-direction:column;gap:5px}
+.cheerl .ci.cr{margin-left:18px;background:#14161b;border-left:3px solid #8b5fb3;font-size:14px}
+.rrow.cr{margin:0 0 0 18px}
+.rbtn{align-self:flex-start;margin-left:18px;border:0;background:none;color:#b79be0;font:inherit;font-size:12.5px;padding:2px 0;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -558,6 +562,7 @@ function stat(name) {
     (D.marks || []).filter(m => m.kind === "말씀 필타" && isT(m.name)).forEach(m => { const id = m.name + "|" + m.date; if (ts.has(id)) return; ts.add(id); xp += D.tchxp.act; log.push({ date: m.date, what: nk(m.name) + "의 말씀 필타", pts: D.tchxp.act }); });
     (D.cmarks || []).filter(m => isT(m.name)).forEach(m => { xp += D.tchxp.act; log.push({ date: m.date, what: nk(m.name) + "의 응원 한마디", pts: D.tchxp.act }); });
     (D.tmarks || []).filter(m => m.name === name).forEach(m => { xp += D.tchxp.cheer; log.push({ date: m.date, what: m.by + "의 응원 글", pts: D.tchxp.cheer }); }); }
+  { const rs = new Set(); (D.rmarks || []).forEach(m => { const mine = m.name === name || kidFams(name).some(f => f.name === m.name); if (!mine || !D.rxp) return; const id = m.name + "|" + m.date; if (rs.has(id)) return; rs.add(id); xp += D.rxp; log.push({ date: m.date, what: m.name === name ? "응원 한마디 답글" : "우리 집 응원 답글", pts: D.rxp }); }); }
   const pseen = new Set();
   kidFams(name).forEach(f => (D.pmarks || []).filter(m => m.fam === f.name && (!m.kid || m.kid === name)).forEach(m => { const id = f.name + "|" + m.date; if (pseen.has(id)) return; pseen.add(id); const pts = (D.kxp || {}).reply; if (pts) { xp += pts; log.push({ date: m.date, what: "우리 집 답글", pts }); } }));
   const kseen = new Set();
@@ -624,7 +629,7 @@ function render() {
   ["howxp", "howxp2"].forEach(hid => { const hx = $(hid); hx.textContent = ""; const kvh = el("div", "kv");
   [["정각 출석", "한 번에 +" + D.xp.att], ...(D.xp.late != null && D.xp.late !== D.xp.att ? [["지각 출석", "한 번에 +" + D.xp.late]] : []), ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
    ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"],
-   ...(D.kxp ? [["가족에게 응원 보내기", "하루 한 번 +" + D.kxp.cheer], ["부모님 글에 답글", "하루 한 번 +" + D.kxp.reply], ["부모님이 내 응원에 답글", "하루 한 번 +" + D.kxp.reply], ["홈 화면 응원 한마디", "하루 한 번 +" + (D.cxp || 1) + " (부모님이 남겨도 쌓여요)"]] : []),
+   ...(D.kxp ? [["가족에게 응원 보내기", "하루 한 번 +" + D.kxp.cheer], ["부모님 글에 답글", "하루 한 번 +" + D.kxp.reply], ["부모님이 내 응원에 답글", "하루 한 번 +" + D.kxp.reply], ["홈 화면 응원 한마디", "하루 한 번 +" + (D.cxp || 1) + " (부모님이 남겨도 쌓여요)"], ["응원 한마디에 답글", "하루 한 번 +" + (D.rxp || 1)]] : []),
    ...(D.tchxp ? [["선생님의 말씀 필타·응원 한마디", "선생님이 하면 학생 모두에게 +" + D.tchxp.act], ["선생님이 나에게 보낸 응원", "받을 때마다 +" + D.tchxp.cheer]] : []),
    ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "선생님이 확인하고 드려요 +" + D.fxp.meal]] : [])]
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
@@ -836,7 +841,7 @@ function checkLevelUp() {
 function myVine(name) {
   const t = stat(name), p = el("div", "panel"), top = el("div", "top");
   top.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px";
-  top.append(el("h2", "", name + "의 레벨"), el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
+  top.append(el("h2", "", nk(name) + "의 레벨"), el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
   const bar = el("div", "xp"), inner = el("i"), lo = D.levels[t.li][0], hi = t.nxt ? t.nxt[0] : lo + 1;
   inner.style.width = Math.min(100, (t.xp - lo) / (hi - lo) * 100) + "%"; bar.append(inner);
   const xpt = el("div", "xpt"); xpt.append(el("span", "", t.xp + " XP"), el("span", "", t.nxt ? t.nxt[1] + "까지 " + (t.nxt[0] - t.xp) : "최고 레벨"));
@@ -899,11 +904,11 @@ function noteCard(t, mode) {
 function drawThanks() {
   if (D) drawCheer();
   const tn = $("tname"), keep = tn.value || store.get("me"); tn.textContent = ""; tn.append(new Option("이름을 골라 주세요", ""));
-  D.members.forEach(s => tn.append(new Option(s.name + (s.grade ? " (" + s.grade + ")" : ""), s.name)));
-  const isT = n => !!D.test && (n === D.test.kid || n === D.test.fam);
-  if ((D.families || []).length) { const og = document.createElement("optgroup"); og.label = "학부모 (가정)"; D.families.filter(f => !isT(f.name)).forEach(f => og.append(new Option(f.name, f.name))); tn.append(og); }
+  D.members.forEach(s => tn.append(new Option((s.nick || s.name) + (s.grade ? " (" + s.grade + ")" : ""), s.name)));
+  const isTest = n => !!D.test && (n === D.test.kid || n === D.test.fam);
+  if ((D.families || []).length) { const og = document.createElement("optgroup"); og.label = "학부모 (가정)"; D.families.filter(f => !isTest(f.name)).forEach(f => og.append(new Option(f.name, f.name))); tn.append(og); }
   if (D.test) { const og = document.createElement("optgroup"); og.label = "체험 계정 (교사 기기에서만 보여요)"; og.append(new Option(D.test.kid + " (학생 체험)", D.test.kid), new Option(D.test.fam + " (학부모 체험)", D.test.fam)); tn.append(og); }
-  if (D.members.some(s => s.name === keep) || famOf(keep) || isT(keep)) tn.value = keep;
+  if (D.members.some(s => s.name === keep) || famOf(keep) || isTest(keep)) tn.value = keep;
   $("tlogin").hidden = !!TME; $("twrite").hidden = !TME; { const o = $("blessIn"); if (o) o.remove(); const o2 = $("tIn"); if (o2) o2.remove(); }
   if (TME) {
     const fam = famOf(TME.name), FT = fam ? FMAX : TMAX;
@@ -979,7 +984,7 @@ function drawAdmin() {
 }
 let NBY = "";
 function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
-let CED = null;
+let CED = null, CRP = null;
 function drawCheer() {
   const w = $("cheerW"), l = $("cheerL"), cs = D.cheers || []; w.textContent = ""; l.textContent = "";
   if (!TME) w.append(el("div", "sub", "말씀 탭에서 내 이름으로 들어오면 응원을 남길 수 있어요."));
@@ -991,16 +996,24 @@ function drawCheer() {
       call("cheerSay", ...targs(), t).then(reload).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
     row.append(inp, bt); w.append(row, m); }
   if (!cs.length) l.append(el("div", "sub", "아직 응원이 없어요. 첫 응원을 남겨 볼까요?"));
-  cs.slice(0, 12).forEach(c => { const d = el("div", "ci"); d.append(el("b", "", nk(c.name)), el("span", "", c.text), el("small", "", md(c.date)));
+  const line = (c, cls) => { const d = el("div", cls); d.append(el("b", "", nk(c.name)), el("span", "", c.text), el("small", "", md(c.date)));
     if (TME && c.name === TME.name) { const e = el("button", "", "수정"), x = el("button", "", "삭제"); e.type = x.type = "button";
       const send = (t, b) => { b.disabled = true; call("cheerEdit", ...targs(), c.id, t).then(reload).catch(err => { b.disabled = false; b.textContent = String(err).replace(/^Error: /, ""); logoutIfPin(err); }); };
-      const edit = () => { const inp = document.createElement("input"), sv = el("button", "", "저장"); inp.type = "text"; inp.maxLength = 50; inp.value = CED.val; inp.oninput = () => { CED.val = inp.value; }; inp.setAttribute("aria-label", "응원 한마디 수정"); inp.style.flex = "1"; inp.style.minWidth = "0"; sv.type = "button";
+      const edit = () => { const inp = document.createElement("input"), sv = el("button", "", "저장"); inp.type = "text"; inp.maxLength = 50; inp.value = CED.val; inp.oninput = () => { CED.val = inp.value; }; inp.setAttribute("aria-label", "글 수정"); inp.style.flex = "1"; inp.style.minWidth = "0"; sv.type = "button";
         sv.onclick = () => { const t = inp.value.trim(); if (t) { CED = null; send(t, sv); } }; d.textContent = ""; d.append(inp, sv); return inp; };
       e.onclick = () => { CED = { id: c.id, val: c.text.trim() }; edit().focus(); };
       x.onclick = () => { if (x.dataset.ok) send("", x); else { x.dataset.ok = "1"; x.textContent = "정말 삭제"; } };
       d.append(e, x); if (CED && CED.id === c.id) edit(); }
     else if (PIN) { const h = el("button", "", "숨기기"); h.type = "button"; h.onclick = () => { h.disabled = true; call("cheerHide", PIN, c.id).then(reload).catch(() => { h.disabled = false; }); }; d.append(h); }
-    l.append(d); });
+    return d; };
+  cs.slice(0, 12).forEach(c => { const wr = el("div", "cw"), d = line(c, "ci"), rs = c.replies || []; wr.append(d); rs.forEach(r => wr.append(line(r, "ci cr")));
+    if (TME && !rs.some(r => r.name === TME.name)) {
+      const open = () => { const row = el("div", "rrow cr"), inp = document.createElement("input"), bt = el("button", "", "답글 +" + (D.rxp || 1)), m = el("div", "note");
+        inp.type = "text"; inp.maxLength = 50; inp.placeholder = "답글을 적어 보세요"; inp.value = CRP.val; inp.oninput = () => { CRP.val = inp.value; }; inp.setAttribute("aria-label", "답글"); bt.type = "button";
+        bt.onclick = () => { const t = inp.value.trim(); if (!t) return; bt.disabled = true; call("cheerSay", ...targs(), t, c.id).then(() => { CRP = null; return reload(); }).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
+        row.append(inp, bt); wr.append(row, m); return inp; };
+      if (CRP && CRP.id === c.id) open(); else { const rb = el("button", "rbtn", "답글 달기"); rb.type = "button"; rb.onclick = () => { CRP = { id: c.id, val: "" }; rb.remove(); open().focus(); }; wr.append(rb); } }
+    l.append(wr); });
 }
 function sayTalk(kind, text, to, btn, msg) {
   if (!text) { msg.className = "note bad"; msg.textContent = "글을 한 줄이라도 적어 주세요."; return; }
