@@ -242,7 +242,8 @@ nav button{position:relative}
 .cnew{background:#2a1512;border:1px solid #e8392f;border-radius:10px;padding:8px 12px;color:#ffd9d4;font-size:14.5px;margin-bottom:8px}
 .cheerl .ci em.ntag{flex:none;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:#e8392f;border-radius:6px;padding:1px 5px}
 .av.huge{width:96px;height:96px;font-size:52px;border-width:4px;transition:width .2s,height .2s,font-size .2s}
-.av.huge.zoom{width:min(280px,72vw);height:min(280px,72vw);font-size:150px;border-width:6px}
+.av.big{transition:width .2s,height .2s,font-size .2s}
+.av.big.zoom,.av.huge.zoom{width:min(280px,72vw);height:min(280px,72vw);font-size:150px;border-width:6px}
 .pfpop>div{text-align:center}
 .pfrow{background:#0f1014;border-radius:12px;padding:9px 12px;text-align:left}
 .pfrow small{display:block;color:#b9a06a;font-size:12px;margin-bottom:2px}
@@ -1267,7 +1268,8 @@ function showStudent(s, cardEl) {
     const a = el("div", "panel"); a.append(el("h2", "", s.name + (s.grade ? " (" + s.grade + ")" : "")));
     { const q = pf(s.name), hd = el("div", "pfph"), tx = el("div"), kvp = el("div", "kv"), putp = (k, v) => kvp.append(el("span", "", k), el("div", "", v || "아직 적지 않음"));
       tx.style.flex = "1"; tx.append(el("b", "", q.nick ? q.nick + "(" + s.name + ")" : s.name), el("div", "sub", q.pend ? "새 프로필 사진이 승인을 기다리고 있어요." : q.pv ? "프로필 사진 사용 중" : q.icon ? "아이콘 사용 중" : "프로필 사진·아이콘 없음"));
-      hd.append(av(s.name, true), tx); putp("한 줄 소개", q.intro || s.intro); putp("이번 주 한마디", q.mood); putp("말씀·좌우명", q.motto);
+      { const ia = av(s.name, true); ia.setAttribute("role", "button"); ia.tabIndex = 0; ia.setAttribute("aria-label", "프로필 사진 크게 보기"); ia.style.cursor = "zoom-in";
+        const zm = () => { const z = ia.classList.toggle("zoom"); ia.style.cursor = z ? "zoom-out" : "zoom-in"; hd.style.flexDirection = z ? "column" : ""; hd.style.alignItems = z ? "flex-start" : ""; }; ia.onclick = zm; ia.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zm(); } }; hd.append(ia, tx); } putp("한 줄 소개", q.intro || s.intro); putp("이번 주 한마디", q.mood); putp("말씀·좌우명", q.motto);
       putp("생일", q.bday ? Number(q.bday.slice(0, 2)) + "월 " + Number(q.bday.slice(3)) + "일" : ""); a.append(hd, kvp, el("div", "sub", "위는 학생이 직접 꾸민 프로필, 아래는 학생정보 탭의 내용입니다.")); }
     if (r.locked) a.append(el("div", "note bad", "연락처와 보호자 정보는 교사 비밀번호를 0000에서 바꾼 뒤에 보입니다. 데이터 시트의 설정 탭에서 바꿔 주세요."));
     else {
