@@ -248,6 +248,7 @@ nav button{position:relative}
 .pfrow{background:#0f1014;border-radius:12px;padding:9px 12px;text-align:left}
 .pfrow small{display:block;color:#b9a06a;font-size:12px;margin-bottom:2px}
 [data-pf]{cursor:pointer}
+#updBar{position:fixed;left:12px;right:12px;bottom:74px;z-index:60;background:#ffd35c;color:#1b1b22;border:0;border-radius:14px;padding:12px 14px;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.5);cursor:pointer}
 </style>
 </head>
 <body>
@@ -1366,6 +1367,18 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   window.scrollTo(0, 0);
   if (D && b.dataset.go === "home") drawCheer();
 }));
+/* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
+const BUILD = "1798385367";
+let UPT = 0;
+function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
+  fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
+    const go = () => { try { sessionStorage.setItem("upd", m[1]); } catch (e) {} location.replace(location.pathname + "?v=" + m[1]); };
+    let tried = ""; try { tried = sessionStorage.getItem("upd") || ""; } catch (e) {}
+    const ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.value;
+    if (tried !== m[1] && !typing && !document.querySelector(".lvup")) return go();
+    if (!$("updBar")) { const b = el("button", "", "✨ 새 기능이 올라왔어요. 눌러서 새로 받기"); b.id = "updBar"; b.type = "button"; b.onclick = go; document.body.append(b); } }).catch(() => {}); }
+setTimeout(checkUpdate, 4000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 /* 앱을 다시 꺼냈을 때 새 글을 받아 온다 (1분에 한 번까지만) */
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && D && store.get("code") && Date.now() - LOADT > 60000) { LOADT = Date.now(); reload().catch(() => {}); } });
 
