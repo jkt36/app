@@ -792,7 +792,7 @@ function famDone(fam, kind, from) { return (D.fmarks || []).some(m => m.fam === 
 let TCL = null, TFR = null;
 const nk = n => { const m = D && D.members.find(x => x.name === n); return (m && m.nick) || n; };
 const isT = n => D.members.some(x => x.name === n && x.type === "교사");
-const PICONS = ["😀","😎","🤗","🥳","😺","🐶","🐰","🐻","🦊","🐼","🐯","🦁","🐧","🐥","🦄","🐳","⚽","🏀","🏐","🎸","🎧","🎨","📚","🍀","🌸","🌈","⭐","🔥","🍇","🍕","🚀","✝️"];
+const PICONS = ["😀","😎","🤗","🥳","😺","🐶","🐰","🐻","🦊","🐼","🐯","🦁","🐧","🐥","🦄","🐳","⚽","🏀","🏐","🎸","🎧","🎨","📚","🍀","🌸","🌈","⭐","🔥","🍇","🍕","🚀","✝️","🐹","🐨","🐸","🐵","🦉","🦋","🐢","🐬","🏓","🏸","⚾","🎳","🏊","🚴","🎹","🎤","🎮","📷","🌻","🌙","☀️","⚡","❤️","🙏","🕊️","💎","🏆","👑"];
 const pf = n => (D && D.profiles && D.profiles[n]) || {};
 const dn = n => { const p = pf(n), m = D.members.find(x => x.name === n), t = m && m.type === "교사" && m.nick; return (t ? t : p.nick ? p.nick + "(" + n + ")" : n) + (isBd(n) ? " 🎂" : ""); };
 const isBd = n => !!pf(n).bday && pf(n).bday === D.today.slice(5);
@@ -804,7 +804,7 @@ function loadPhotos() { if (PHB || !D || !D.profiles) return; const need = Objec
   call("getPhotos", store.get("code"), need).then(r => { need.forEach(n => { PH[n] = { v: D.profiles[n].pv, d: r[n] || "" }; }); try { store.set("ph", JSON.stringify(PH)); } catch (e) {} PHB = false; render(); }).catch(() => { PHB = false; }); }
 function av(n, big) { const p = pf(n), s = el("span", "av" + (big ? " big" : "")), t = isT(n), f = !t && famOf(n); s.classList.add(t ? "lvt" : f ? "lv0" : "lv" + (stat(n).li + 1));
   const d = p.pv && PH[n] && PH[n].v === p.pv && PH[n].d; if (d) { const im = new Image(); im.src = d; im.alt = ""; s.append(im); } else s.textContent = p.icon || (t ? "🧑‍🏫" : f ? "🏠" : "🙂"); return s; }
-const ICN = [8, 16, 22, 26, 30, 32];
+const ICN = [8, 16, 24, 36, 48, 60];
 let PFN = "", PFI = "", PFP = null;
 function drawPf() { const box = $("pfBox"); $("pfGo").hidden = !TME || !!famOf(TME.name); $("pfHint").hidden = !!TME; if (!TME || famOf(TME.name)) { box.hidden = true; PFN = ""; return; } box.hidden = false; const me = TME.name, tch = isT(me), li = tch ? 5 : stat(me).li;
   if (!$("pfBm").options.length) { $("pfBm").append(new Option("월", "")); for (let i = 1; i <= 12; i++) $("pfBm").append(new Option(i + "월", String(i).padStart(2, "0"))); $("pfBd").append(new Option("일", "")); for (let i = 1; i <= 31; i++) $("pfBd").append(new Option(i + "일", String(i).padStart(2, "0"))); }
