@@ -249,6 +249,8 @@ nav button{position:relative}
 .pfrow small{display:block;color:#b9a06a;font-size:12px;margin-bottom:2px}
 [data-pf]{cursor:pointer}
 #updBar{position:fixed;left:12px;right:12px;bottom:74px;z-index:60;background:#ffd35c;color:#1b1b22;border:0;border-radius:14px;padding:12px 14px;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.5);cursor:pointer}
+.npop>div{max-height:86vh;overflow:auto;text-align:center}
+.npop .pfrow{font-size:14.5px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -732,6 +734,7 @@ function render() {
 
   $("tmsg").hidden = !!PIN;
   drawCheer(); drawBday(); loadPhotos(); if (PIN) loadPend();
+  noticePop();
   { const ns = D.notices || (D.notice ? [D.notice] : []), bl = $("boardL"); $("board").hidden = !ns.length; bl.textContent = "";
     ns.forEach(n => { const w = el("div", "bn"); w.append(el("div", "bt", n.text), el("div", "bd", md(n.date) + (n.by ? " · " + n.by : ""))); bl.append(w); }); }
   { const nb = $("nby"), k = store.get("nby"); if (k && !NBY) nb.value = k; fillNotice(false); }
@@ -1079,6 +1082,16 @@ function drawAdmin() {
 let NBY = "";
 function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
 let CED = null, CRP = null; const CSK = new Map();
+/* 새 알림장이 있으면 이 기기에서 한 번만 창으로 알려 준다 */
+function noticePop() { const ns = (D.notices || []).filter(n => n && n.text); if (!ns.length || document.querySelector(".lvup")) return;
+  const key = n => (n.by || "") + "|" + n.date + "|" + n.text.length + "|" + n.text.slice(0, 24); let seen = []; try { seen = JSON.parse(store.get("nseen") || "[]") || []; } catch (e) { seen = []; }
+  const fresh = ns.filter(n => seen.indexOf(key(n)) < 0); if (!fresh.length) return;
+  const o = el("div", "lvup npop"), c = el("div"); o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "새 알림장");
+  c.append(el("div", "em", "📌"), el("div", "ti", "새 알림장이 왔어요!"));
+  fresh.forEach(n => { const b = el("div", "pfrow"); b.style.whiteSpace = "pre-wrap"; b.append(el("small", "", md(n.date) + (n.by ? " · " + n.by : "")), el("div", "", n.text)); c.append(b); });
+  const ok = el("button", "btn", "확인했어요"); ok.type = "button";
+  ok.onclick = () => { store.set("nseen", JSON.stringify(seen.concat(fresh.map(key)).slice(-30))); o.remove(); render(); };
+  c.append(ok); o.append(c); document.body.append(o); ok.focus(); }
 /* 이름이나 프로필 동그라미를 누르면 뜨는 프로필 창 */
 function showPf(n) { const m = D.members.find(x => x.name === n); if (!m) return; const p = pf(n), tch = m.type === "교사", o = el("div", "lvup pfpop"), c = el("div"); o.setAttribute("role", "dialog"); o.setAttribute("aria-label", n + "의 프로필");
   const a = av(n, true); a.style.alignSelf = "center"; a.classList.add("huge"); a.setAttribute("role", "button"); a.tabIndex = 0; a.setAttribute("aria-label", "프로필 사진 크게 보기"); a.style.cursor = "zoom-in";
@@ -1368,7 +1381,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && b.dataset.go === "home") drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798385367";
+const BUILD = "1798385838";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
