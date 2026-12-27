@@ -984,7 +984,7 @@ function drawAdmin() {
 }
 let NBY = "";
 function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
-let CED = null, CRP = null;
+let CED = null, CRP = null; const CSK = new Map();
 function drawCheer() {
   const w = $("cheerW"), l = $("cheerL"), cs = D.cheers || []; w.textContent = ""; l.textContent = "";
   if (!TME) w.append(el("div", "sub", "말씀 탭에서 내 이름으로 들어오면 응원을 남길 수 있어요."));
@@ -1008,11 +1008,15 @@ function drawCheer() {
     return d; };
   cs.slice(0, 12).forEach(c => { const wr = el("div", "cw"), d = line(c, "ci"), rs = c.replies || []; wr.append(d); rs.forEach(r => wr.append(line(r, "ci cr")));
     if (TME && !rs.some(r => r.name === TME.name)) {
-      const open = () => { const row = el("div", "rrow cr"), inp = document.createElement("input"), bt = el("button", "", "답글 +" + (D.rxp || 1)), m = el("div", "note");
-        inp.type = "text"; inp.maxLength = 50; inp.placeholder = "답글을 적어 보세요"; inp.value = CRP.val; inp.oninput = () => { CRP.val = inp.value; }; inp.setAttribute("aria-label", "답글"); bt.type = "button";
-        bt.onclick = () => { const t = inp.value.trim(); if (!t) return; bt.disabled = true; call("cheerSay", ...targs(), t, c.id).then(() => { CRP = null; return reload(); }).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
+      const dft = D.drafts && nk(TME.name) === "정관T" && c.name !== TME.name ? D.drafts[c.id] : "";
+      if (dft && !CSK.has(c.id)) CSK.set(c.id, { id: c.id, val: dft, d: 1 });
+      const open = (st) => { const row = el("div", "rrow cr"), inp = document.createElement(st.d ? "textarea" : "input"), bt = el("button", "", st.d ? "입력" : "답글 +" + (D.rxp || 1)), m = el("div", "note");
+        if (st.d) { inp.rows = 2; inp.style.minHeight = "0"; inp.style.flex = "1"; }
+        if (st.d) { const tg = el("div", "rbtn", "추천 답글이에요. 고쳐도 되고, 입력을 누르면 올라가요."); tg.style.textDecoration = "none"; wr.append(tg); }
+        if (!st.d) inp.type = "text"; inp.maxLength = 50; inp.placeholder = "답글을 적어 보세요"; inp.value = st.val; inp.oninput = () => { st.val = inp.value; }; inp.setAttribute("aria-label", "답글"); bt.type = "button";
+        bt.onclick = () => { const t = inp.value.trim(); if (!t) return; bt.disabled = true; call("cheerSay", ...targs(), t, c.id).then(() => { if (CRP === st) CRP = null; return reload(); }).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
         row.append(inp, bt); wr.append(row, m); return inp; };
-      if (CRP && CRP.id === c.id) open(); else { const rb = el("button", "rbtn", "답글 달기"); rb.type = "button"; rb.onclick = () => { CRP = { id: c.id, val: "" }; rb.remove(); open().focus(); }; wr.append(rb); } }
+      if (dft) open(CSK.get(c.id)); else if (CRP && CRP.id === c.id) open(CRP); else { const rb = el("button", "rbtn", "답글 달기"); rb.type = "button"; rb.onclick = () => { CRP = { id: c.id, val: "" }; rb.remove(); open(CRP).focus(); }; wr.append(rb); } }
     l.append(wr); });
 }
 function sayTalk(kind, text, to, btn, msg) {
