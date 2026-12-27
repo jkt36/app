@@ -241,6 +241,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 nav button{position:relative}
 .cnew{background:#2a1512;border:1px solid #e8392f;border-radius:10px;padding:8px 12px;color:#ffd9d4;font-size:14.5px;margin-bottom:8px}
 .cheerl .ci em.ntag{flex:none;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:#e8392f;border-radius:6px;padding:1px 5px}
+.av.huge{width:96px;height:96px;font-size:52px;border-width:4px}
+.pfpop>div{text-align:center}
+.pfrow{background:#0f1014;border-radius:12px;padding:9px 12px;text-align:left}
+.pfrow small{display:block;color:#b9a06a;font-size:12px;margin-bottom:2px}
+[data-pf]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -741,7 +746,7 @@ function card(s, countW, isMe) {
   const t = stat(s.name), c = el("div", "card" + (isMe ? " me" : ""));
   const top = el("div", "top"), left = el("div");
   const gchip = el("span", "chip", s.grade); gchip.style.setProperty("--gc", gcolor(s.grade));
-  left.append(av(s.name), " ", el("span", "name", dn(s.name)), " ", gchip);
+  { const nm = el("span", "name", dn(s.name)); nm.dataset.pf = s.name; left.append(av(s.name), " ", nm, " ", gchip); }
   top.append(left, el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
   const bar = el("div", "xp"), inner = el("i"), lo = D.levels[t.li][0], hi = t.nxt ? t.nxt[0] : lo + 1;
   inner.style.width = Math.min(100, (t.xp - lo) / (hi - lo) * 100) + "%"; bar.append(inner);
@@ -772,7 +777,7 @@ const GC = { "중1": "#3ddc97", "중2": "#4aa8ff", "중3": "#b58cff", "고1": "#
 const GX = ["#3ddc97", "#4aa8ff", "#b58cff", "#ffb020", "#ff6b9d", "#2fd3d3", "#e6e06a"];
 function gcolor(g) { if (GC[g]) return GC[g]; const all = [...new Set(students().map(s => s.grade))]; return GX[Math.max(0, all.indexOf(g)) % GX.length]; }
 function person(m) {
-  const p = el("div", "person"); if (m.type === "학생") p.style.setProperty("--gc", gcolor(m.grade)); { const b = el("b"); b.append(av(m.name), " " + (pf(m.name).nick && m.type !== "교사" ? pf(m.name).nick + "(" + m.name + ")" : m.name) + (isBd(m.name) ? " 🎂" : "")); p.append(b); }
+  const p = el("div", "person"); p.dataset.pf = m.name; if (m.type === "학생") p.style.setProperty("--gc", gcolor(m.grade)); { const b = el("b"); b.append(av(m.name), " " + (pf(m.name).nick && m.type !== "교사" ? pf(m.name).nick + "(" + m.name + ")" : m.name) + (isBd(m.name) ? " 🎂" : "")); p.append(b); }
   if (m.role) p.append(el("div", "r", m.role));
   const it = pf(m.name).intro || m.intro; if (it) p.append(el("div", "i", it));
   if (pf(m.name).mood) p.append(el("div", "i", "💬 " + pf(m.name).mood));
@@ -805,7 +810,7 @@ function loadPhotos() { if (PHB || !D || !D.profiles) return; const need = Objec
   Object.keys(PH).forEach(n => { if (!D.profiles[n] || !D.profiles[n].pv) delete PH[n]; });
   if (!need.length) return; PHB = true;
   call("getPhotos", store.get("code"), need).then(r => { need.forEach(n => { PH[n] = { v: D.profiles[n].pv, d: r[n] || "" }; }); try { store.set("ph", JSON.stringify(PH)); } catch (e) {} PHB = false; render(); }).catch(() => { PHB = false; }); }
-function av(n, big) { const p = pf(n), s = el("span", "av" + (big ? " big" : "")), t = isT(n), f = !t && famOf(n); s.classList.add(t ? "lvt" : f ? "lv0" : "lv" + (stat(n).li + 1));
+function av(n, big) { const p = pf(n), s = el("span", "av" + (big ? " big" : "")), t = isT(n), f = !t && famOf(n); if (!big) s.dataset.pf = n; s.classList.add(t ? "lvt" : f ? "lv0" : "lv" + (stat(n).li + 1));
   const d = p.pv && PH[n] && PH[n].v === p.pv && PH[n].d; if (d) { const im = new Image(); im.src = d; im.alt = ""; s.append(im); } else s.textContent = p.icon || (t ? "🧑‍🏫" : f ? "🏠" : "🙂"); return s; }
 const ICN = [8, 16, 24, 36, 48, 60];
 let PFN = "", PFI = "", PFP = null;
@@ -1070,6 +1075,18 @@ function drawAdmin() {
 let NBY = "";
 function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
 let CED = null, CRP = null; const CSK = new Map();
+/* 이름이나 프로필 동그라미를 누르면 뜨는 프로필 창 */
+function showPf(n) { const m = D.members.find(x => x.name === n); if (!m) return; const p = pf(n), tch = m.type === "교사", o = el("div", "lvup pfpop"), c = el("div"); o.setAttribute("role", "dialog"); o.setAttribute("aria-label", n + "의 프로필");
+  const a = av(n, true); a.style.alignSelf = "center"; a.classList.add("huge");
+  c.append(a, el("div", "ti", (tch ? nk(n) : p.nick ? p.nick + "(" + n + ")" : n) + (isBd(n) ? " 🎂" : "")));
+  if (tch) c.append(el("div", "sub", m.role || "선생님")); else { const t = stat(n); c.append(el("div", "sub", (m.grade ? m.grade + " · " : "") + "Lv." + (t.li + 1) + " " + D.levels[t.li][1] + (m.role ? " · " + m.role : ""))); }
+  const row = (k, v) => { if (!v) return; const r = el("div", "pfrow"); r.append(el("small", "", k), el("div", "", v)); c.append(r); };
+  row("한 줄 소개", p.intro || m.intro); row("이번 주 한마디", p.mood); row("좋아하는 말씀·좌우명", p.motto);
+  row("생일", p.bday ? Number(p.bday.slice(0, 2)) + "월 " + Number(p.bday.slice(3)) + "일" : "");
+  if (!(p.intro || m.intro || p.mood || p.motto || p.bday)) c.append(el("div", "sub", TME && TME.name === n ? "아직 프로필이 비어 있어요. 내 정보 탭에서 꾸며 보세요!" : "아직 프로필을 꾸미지 않았어요."));
+  const b = el("button", "btn", "닫기"); b.type = "button"; const close = () => { o.remove(); document.removeEventListener("keydown", esc); }; const esc = e => { if (e.key === "Escape") close(); };
+  b.onclick = close; o.onclick = e => { if (e.target === o) close(); }; document.addEventListener("keydown", esc); c.append(b); o.append(c); document.body.append(o); b.focus(); }
+document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-pf]"); if (!t || !D) return; if (e.target.closest("button, a, input, select, textarea, .pfpop")) return; if (PIN && t.closest("#grid")) return; showPf(t.dataset.pf); });
 let CNEW = new Set(), LOADT = Date.now();
 /* 새 응원 표시: 이 기기에서 마지막으로 본 글 번호를 기억해 두고, 그 뒤에 올라온 남의 글을 센다 */
 function cheerNew() { const me = TME ? TME.name : "", first = !store.get("cseen"), seen = Number(store.get("cseen") || 0), fresh = []; let mx = seen;
@@ -1093,7 +1110,7 @@ function drawCheer() {
       call("cheerSay", ...targs(), t).then(reload).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
     row.append(inp, bt); w.append(row, m); }
   if (!cs.length) l.append(el("div", "sub", "아직 응원이 없어요. 첫 응원을 남겨 볼까요?"));
-  const line = (c, cls) => { const d = el("div", cls); d.append(av(c.name), el("b", "", dn(c.name)), el("span", "", c.text)); if (CNEW.has(c.id)) d.append(el("em", "ntag", "NEW")); d.append(el("small", "", md(c.date)));
+  const line = (c, cls) => { const d = el("div", cls); { const nb = el("b", "", dn(c.name)); nb.dataset.pf = c.name; d.append(av(c.name), nb, el("span", "", c.text)); } if (CNEW.has(c.id)) d.append(el("em", "ntag", "NEW")); d.append(el("small", "", md(c.date)));
     if (TME && c.name === TME.name) { const e = el("button", "", "수정"), x = el("button", "", "삭제"); e.type = x.type = "button";
       const send = (t, b) => { b.disabled = true; call("cheerEdit", ...targs(), c.id, t).then(reload).catch(err => { b.disabled = false; b.textContent = String(err).replace(/^Error: /, ""); logoutIfPin(err); }); };
       const edit = () => { const inp = document.createElement("input"), sv = el("button", "", "저장"); inp.type = "text"; inp.maxLength = 50; inp.value = CED.val; inp.oninput = () => { CED.val = inp.value; }; inp.setAttribute("aria-label", "글 수정"); inp.style.flex = "1"; inp.style.minWidth = "0"; sv.type = "button";
