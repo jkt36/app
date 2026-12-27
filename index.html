@@ -310,7 +310,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         </div>
         <div class="panel" id="fbless" hidden>
           <h2>자녀에게 축복·응원 한 줄</h2>
-          <div class="sub">하루에 한 번, 자녀에게만 보이는 글을 보낼 수 있어요. 자녀가 말씀 탭을 열면 맨 위에 보입니다.</div>
+          <div class="sub">하루에 한 번, 자녀에게만 보이는 글을 보낼 수 있어요. 자녀가 말씀 탭을 열면 맨 위에 보입니다. 자녀가 둘 이상이면 받는 자녀를 고를 수 있고, 경험치는 글을 받은 자녀에게 쌓여요.</div>
+          <select id="fbto" aria-label="받는 자녀" hidden></select>
           <textarea id="fbtext" maxlength="300" placeholder="예) 오늘도 네가 있어서 감사해. 하나님이 너와 함께하셔!" aria-label="축복·응원 한 줄"></textarea>
           <button class="btn gp" id="fbBtn" type="button">축복 보내기</button>
           <div class="note" id="fbMsg"></div>
@@ -540,11 +541,11 @@ function stat(name) {
     if (pts) { xp += pts; log.push({ date: m.date, what: KNAME[k], pts }); }
   });
   const fseen = new Map();
-  kidFams(name).forEach(f => (D.fmarks || []).filter(m => m.fam === f.name && FK[m.kind]).forEach(m => { const id = m.kind + "|" + m.date, c = fseen.get(id) || 0; if (c >= (m.kind === "가정 필타" ? FMAX : 1)) return; fseen.set(id, c + 1);
+  kidFams(name).forEach(f => (D.fmarks || []).filter(m => m.fam === f.name && FK[m.kind] && (!m.to || m.to === name)).forEach(m => { const id = m.kind + "|" + m.date, c = fseen.get(id) || 0; if (c >= (m.kind === "가정 필타" ? FMAX : 1)) return; fseen.set(id, c + 1);
     const pts = (D.fxp || {})[FK[m.kind][1]] || 0; if (pts) { xp += pts; log.push({ date: m.date, what: FK[m.kind][0], pts }); } }));
   (D.cmarks || []).forEach(m => { const mine = m.name === name || kidFams(name).some(f => f.name === m.name); if (mine && D.cxp) { xp += D.cxp; log.push({ date: m.date, what: m.name === name ? "응원 한마디" : "우리 집 응원 한마디", pts: D.cxp }); } });
   const pseen = new Set();
-  kidFams(name).forEach(f => (D.pmarks || []).filter(m => m.fam === f.name).forEach(m => { const id = f.name + "|" + m.date; if (pseen.has(id)) return; pseen.add(id); const pts = (D.kxp || {}).reply; if (pts) { xp += pts; log.push({ date: m.date, what: "우리 집 답글", pts }); } }));
+  kidFams(name).forEach(f => (D.pmarks || []).filter(m => m.fam === f.name && (!m.kid || m.kid === name)).forEach(m => { const id = f.name + "|" + m.date; if (pseen.has(id)) return; pseen.add(id); const pts = (D.kxp || {}).reply; if (pts) { xp += pts; log.push({ date: m.date, what: "우리 집 답글", pts }); } }));
   const kseen = new Set();
   (D.kmarks || []).filter(m => m.name === name).forEach(m => { const id = m.kind + "|" + m.date; if (kseen.has(id)) return; kseen.add(id);
     const pts = m.kind === "응원" ? (D.kxp || {}).cheer : (D.kxp || {}).reply; if (pts) { xp += pts; log.push({ date: m.date, what: m.kind === "응원" ? "가족에게 응원" : "부모님 글에 답글", pts }); } });
@@ -982,7 +983,7 @@ function sayTalk(kind, text, to, btn, msg) {
     .catch(e => { msg.className = "note bad"; msg.textContent = String(e); btn.disabled = false; logoutIfPin(e); });
 }
 function talkCard(x, me, canReply) {
-  const c = el("div", "bless"); c.append(el("small", "", md(x.date) + " · " + (x.by === me ? "내가 보낸 글" : x.by)), x.text);
+  const c = el("div", "bless"); c.append(el("small", "", md(x.date) + " · " + (x.by === me ? "내가 보낸 글" + (x.to ? " · " + x.to + "에게" : "") : x.by)), x.text);
   x.replies.forEach(r => { const d = el("div", "rp"); d.append(el("b", "", r.by === me ? "나" : r.by), r.text); c.append(d); });
   if (canReply) { const row = el("div", "rrow"), inp = document.createElement("input"), bt = el("button", "", "답글 +" + D.kxp.reply), m = el("div", "note");
     inp.type = "text"; inp.maxLength = 300; inp.placeholder = "답글을 적어 보세요"; inp.setAttribute("aria-label", "답글"); bt.type = "button";
@@ -1010,7 +1011,11 @@ function drawFam(fam) {
     if (sum) h.append(el("div", "cheer", "오늘 자녀" + (fam.kids.length > 1 ? " 한 명 한 명" : "") + "에게 +" + sum + " XP를 전했어요!")); }
   const ol = el("div", "kv"); [["① 말씀 필타", "한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["② 축복·응원 한 줄", "하루 한 번 +" + D.fxp.bless], ["③ 가정예배", "기도력 또는 성경 말씀 낭독 후 가족 기도 · 하루 한 번 +" + D.txp.worship + " (자녀가 누릅니다)"], ["④ 학생반 식사 당번", "+" + D.fxp.meal + " (학생반 교사가 확인 후 부여)"]].forEach(([k, v]) => ol.append(el("span", "", k), el("div", "", v))); h.append(ol);
   fam.kids.forEach(k => { const t = stat(k), d = el("div"); d.append(el("b", "", k), " · Lv." + (t.li + 1) + " " + D.levels[t.li][1] + " · " + t.xp + " XP" + (t.nxt ? " · " + t.nxt[1] + "까지 " + (t.nxt[0] - t.xp) : "")); h.append(d); });
-  const bd = famDone(fam.name, "축복 한 줄"); $("fbBtn").disabled = bd; $("fbBtn").textContent = bd ? "오늘 축복을 보냈어요 (자녀에게 +" + D.fxp.bless + " XP)" : "축복 보내기"; $("fbtext").hidden = bd;
+  const bt = (D.fmarks || []).filter(m => m.fam === fam.name && m.kind === "축복 한 줄" && m.date === D.today), left = bt.some(m => !m.to) ? [] : fam.kids.filter(k => !bt.some(m => m.to === k));
+  const bd = !left.length, sel = $("fbto"), keep = sel.value; sel.textContent = ""; sel.hidden = bd || fam.kids.length < 2;
+  if (!bt.length && fam.kids.length > 1) { const o = el("option", "", "모두에게"); o.value = ""; sel.append(o); }
+  left.forEach(k => { const o = el("option", "", k + "에게"); o.value = k; sel.append(o); }); if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  $("fbBtn").disabled = bd; $("fbBtn").textContent = bd ? "오늘 축복을 보냈어요 (자녀에게 +" + D.fxp.bless + " XP)" : "축복 보내기"; $("fbtext").hidden = bd;
   const ml = $("fmlist"); ml.textContent = ""; const meals = (D.fmarks || []).filter(m => m.fam === fam.name && m.kind === "식사 당번").map(m => m.date).sort().reverse();
   if (meals.length) meals.slice(0, 5).forEach(d => ml.append(el("div", "cheer", md(d) + " 식사 당번 확인 · 자녀에게 +" + D.fxp.meal))); else ml.append(el("div", "sub", "아직 확인된 식사 당번이 없어요."));
   { const done = fam.kids.filter(k => (D.marks || []).some(m => m.name === k && m.date === D.today && kkey(m.kind) === "w"));
@@ -1020,9 +1025,9 @@ function drawFam(fam) {
   if (mineT.length) { l.append(el("div", "stt", "보낸 글과 자녀의 답글")); mineT.slice(0, 5).forEach(x => l.append(talkCard(x, fam.name, false))); }
   if (kidT.length) { l.append(el("div", "stt", "자녀가 보낸 응원")); kidT.slice(0, 8).forEach(x => l.append(talkCard(x, fam.name, !x.replies.some(r => r.by === fam.name)))); }
 }
-function famAct(kind, text, btn, msg, okText) {
+function famAct(kind, text, btn, msg, okText, to) {
   btn.disabled = true; msg.className = "note"; msg.textContent = "기록하는 중…";
-  return call("famAct", ...targs(), kind, text).then(() => Promise.all([reload(), loadMine()]))
+  return call("famAct", ...targs(), kind, text, to || "").then(() => Promise.all([reload(), loadMine()]))
     .then(() => { msg.className = "note ok"; msg.textContent = okText; return true; })
     .catch(e => { msg.className = "note bad"; msg.textContent = String(e); btn.disabled = false; logoutIfPin(e); return false; });
 }
@@ -1064,7 +1069,8 @@ $("vBtn").addEventListener("click", () => {
 });
 $("fbBtn").addEventListener("click", () => { const text = $("fbtext").value.trim(), m = $("fbMsg");
   if (!text) { m.className = "note bad"; m.textContent = "자녀에게 전할 축복이나 응원을 한 줄 적어 주세요."; return; }
-  famAct("축복 한 줄", text, $("fbBtn"), m, "축복을 보냈어요. 자녀에게 +" + D.fxp.bless + " XP를 전했어요!").then(ok => { if (ok) $("fbtext").value = ""; drawThanks(); }); });
+  const fm = famOf(TME.name), to = fm && fm.kids.length > 1 ? $("fbto").value : "";
+  famAct("축복 한 줄", text, $("fbBtn"), m, "축복을 보냈어요. " + (to || "자녀") + "에게 +" + D.fxp.bless + " XP를 전했어요!", to).then(ok => { if (ok) $("fbtext").value = ""; drawThanks(); }); });
 $("mBtn").addEventListener("click", () => { const m = $("mMsg"), b = $("mBtn"), f = $("mfam").value; if (!f) { m.className = "note bad"; m.textContent = "가정을 골라 주세요."; return; } b.disabled = true;
   call("giveMeal", PIN, f, true).then(x => { D.fmarks = x; render(); m.className = "note ok"; m.textContent = f + "에 식사 당번 경험치를 드렸습니다."; })
     .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; }); });
