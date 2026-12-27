@@ -952,6 +952,7 @@ function drawAdmin() {
 }
 let NBY = "";
 function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
+let CED = null;
 function drawCheer() {
   const w = $("cheerW"), l = $("cheerL"), cs = D.cheers || []; w.textContent = ""; l.textContent = "";
   if (!TME) w.append(el("div", "sub", "말씀 탭에서 내 이름으로 들어오면 응원을 남길 수 있어요."));
@@ -964,7 +965,14 @@ function drawCheer() {
     row.append(inp, bt); w.append(row, m); }
   if (!cs.length) l.append(el("div", "sub", "아직 응원이 없어요. 첫 응원을 남겨 볼까요?"));
   cs.slice(0, 12).forEach(c => { const d = el("div", "ci"); d.append(el("b", "", c.name), el("span", "", c.text), el("small", "", md(c.date)));
-    if (PIN) { const h = el("button", "", "숨기기"); h.type = "button"; h.onclick = () => { h.disabled = true; call("cheerHide", PIN, c.id).then(reload).catch(() => { h.disabled = false; }); }; d.append(h); }
+    if (TME && c.name === TME.name) { const e = el("button", "", "수정"), x = el("button", "", "삭제"); e.type = x.type = "button";
+      const send = (t, b) => { b.disabled = true; call("cheerEdit", ...targs(), c.id, t).then(reload).catch(err => { b.disabled = false; b.textContent = String(err).replace(/^Error: /, ""); logoutIfPin(err); }); };
+      const edit = () => { const inp = document.createElement("input"), sv = el("button", "", "저장"); inp.type = "text"; inp.maxLength = 50; inp.value = CED.val; inp.oninput = () => { CED.val = inp.value; }; inp.setAttribute("aria-label", "응원 한마디 수정"); inp.style.flex = "1"; inp.style.minWidth = "0"; sv.type = "button";
+        sv.onclick = () => { const t = inp.value.trim(); if (t) { CED = null; send(t, sv); } }; d.textContent = ""; d.append(inp, sv); return inp; };
+      e.onclick = () => { CED = { id: c.id, val: c.text.trim() }; edit().focus(); };
+      x.onclick = () => { if (x.dataset.ok) send("", x); else { x.dataset.ok = "1"; x.textContent = "정말 삭제"; } };
+      d.append(e, x); if (CED && CED.id === c.id) edit(); }
+    else if (PIN) { const h = el("button", "", "숨기기"); h.type = "button"; h.onclick = () => { h.disabled = true; call("cheerHide", PIN, c.id).then(reload).catch(() => { h.disabled = false; }); }; d.append(h); }
     l.append(d); });
 }
 function sayTalk(kind, text, to, btn, msg) {
