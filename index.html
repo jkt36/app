@@ -286,9 +286,24 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     <!-- 내 기록 -->
     <section data-view="me" hidden style="display:flex;flex-direction:column;gap:18px">
       <div class="panel">
-        <h2>내 기록</h2>
+        <h2>내 정보</h2>
+        <div class="sub">내 기록을 확인하고 프로필을 꾸미는 곳이에요.</div>
         <select id="who" aria-label="내 이름 고르기"></select>
       </div>
+      <details class="panel" id="pfBox"><summary style="font-weight:700;cursor:pointer">🎨 내 프로필 꾸미기 (눌러서 열기)</summary>
+          <div class="sub" style="margin-top:8px">별명과 아이콘, 한 줄 소개를 정하면 응원 한마디, 구성원, 발자취에 함께 보여요. 별명 뒤에는 (내 이름)이 붙어요.</div>
+          <input id="pfNick" type="text" maxlength="8" placeholder="별명 (8자까지)" aria-label="별명" style="margin-top:8px">
+          <div id="pfIcons" class="pficons" role="group" aria-label="아이콘 고르기"></div>
+          <input id="pfIntro" type="text" maxlength="30" placeholder="한 줄 소개 (30자까지)" aria-label="한 줄 소개">
+          <input id="pfMood" type="text" maxlength="40" placeholder="이번 주 한마디: 요즘 기분이나 기도 제목 (40자까지)" aria-label="이번 주 한마디" style="margin-top:8px">
+          <input id="pfMotto" type="text" maxlength="40" placeholder="좋아하는 말씀이나 좌우명 (40자까지)" aria-label="좋아하는 말씀이나 좌우명" style="margin-top:8px">
+          <div class="rrow" style="align-items:center"><span class="sub" style="flex:none">🎂 생일</span><select id="pfBm" aria-label="생일 월"></select><select id="pfBd" aria-label="생일 일"></select></div>
+          <div class="pfph"><span id="pfAv"></span><div style="flex:1;min-width:0"><label class="hb" for="pfFile" style="display:inline-block;cursor:pointer">📷 프로필 사진 고르기</label><input id="pfFile" type="file" accept="image/*" hidden> <button class="rbtn" id="pfDel" type="button" style="margin-left:6px">사진 지우기</button><div class="sub" id="pfPhMsg">사진은 선생님이 확인한 뒤에 보여요.</div></div></div>
+          <div class="sub" id="pfPrev"></div>
+          <button class="btn gp" id="pfBtn" type="button" style="margin-top:8px">프로필 저장</button>
+          <div class="note" id="pfMsg"></div>
+        </details>
+      <div class="panel" id="pfHint" hidden><b>🎨 내 프로필 꾸미기</b><div class="sub" style="margin-top:6px">말씀 탭에서 이름과 비밀번호로 들어오면 여기서 별명, 아이콘, 사진, 생일을 꾸밀 수 있어요.</div><button class="btn gp" id="pfHintB" type="button" style="margin-top:10px">말씀 탭으로 가기</button></div>
       <div id="meBox" style="display:flex;flex-direction:column;gap:18px"></div>
       <div class="panel"><details class="how" open><summary>경험치는 이렇게 쌓여요</summary><div id="howxp2"></div></details></div>
     </section>
@@ -356,19 +371,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <div class="note" id="wMsg"></div>
         </div>
         <div id="tcal" style="display:flex;flex-direction:column;gap:18px"></div>
-        <details class="panel" id="pfBox"><summary style="font-weight:700;cursor:pointer">🎨 내 프로필 꾸미기</summary>
-          <div class="sub" style="margin-top:8px">별명과 아이콘, 한 줄 소개를 정하면 응원 한마디, 구성원, 발자취에 함께 보여요. 별명 뒤에는 (내 이름)이 붙어요.</div>
-          <input id="pfNick" type="text" maxlength="8" placeholder="별명 (8자까지)" aria-label="별명" style="margin-top:8px">
-          <div id="pfIcons" class="pficons" role="group" aria-label="아이콘 고르기"></div>
-          <input id="pfIntro" type="text" maxlength="30" placeholder="한 줄 소개 (30자까지)" aria-label="한 줄 소개">
-          <input id="pfMood" type="text" maxlength="40" placeholder="이번 주 한마디: 요즘 기분이나 기도 제목 (40자까지)" aria-label="이번 주 한마디" style="margin-top:8px">
-          <input id="pfMotto" type="text" maxlength="40" placeholder="좋아하는 말씀이나 좌우명 (40자까지)" aria-label="좋아하는 말씀이나 좌우명" style="margin-top:8px">
-          <div class="rrow" style="align-items:center"><span class="sub" style="flex:none">🎂 생일</span><select id="pfBm" aria-label="생일 월"></select><select id="pfBd" aria-label="생일 일"></select></div>
-          <div class="pfph"><span id="pfAv"></span><div style="flex:1;min-width:0"><label class="hb" for="pfFile" style="display:inline-block;cursor:pointer">📷 프로필 사진 고르기</label><input id="pfFile" type="file" accept="image/*" hidden> <button class="rbtn" id="pfDel" type="button" style="margin-left:6px">사진 지우기</button><div class="sub" id="pfPhMsg">사진은 선생님이 확인한 뒤에 보여요.</div></div></div>
-          <div class="sub" id="pfPrev"></div>
-          <button class="btn gp" id="pfBtn" type="button" style="margin-top:8px">프로필 저장</button>
-          <div class="note" id="pfMsg"></div>
-        </details>
+        <div class="sub" id="pfGo" style="text-align:center"><a href="#" id="pfGoA" style="color:#d3b4ff">🎨 프로필 꾸미기는 아래 "내 정보" 탭에서 해요</a></div>
         <button class="hb x" id="tlogout" type="button" style="align-self:flex-start">다른 이름으로 바꾸기</button>
       </div>
       <div class="panel gn">
@@ -520,7 +523,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <button type="button" data-go="home" aria-current="true">홈</button>
   <button type="button" data-go="thanks" id="navT">감사</button>
   <button type="button" data-go="people">구성원</button>
-  <button type="button" data-go="me">내 기록</button>
+  <button type="button" data-go="me">내 정보</button>
   <button type="button" data-go="steps">발자취</button>
   <button type="button" data-go="check">교사</button>
 </div></nav>
@@ -803,7 +806,7 @@ function av(n, big) { const p = pf(n), s = el("span", "av" + (big ? " big" : "")
   const d = p.pv && PH[n] && PH[n].v === p.pv && PH[n].d; if (d) { const im = new Image(); im.src = d; im.alt = ""; s.append(im); } else s.textContent = p.icon || (t ? "🧑‍🏫" : f ? "🏠" : "🙂"); return s; }
 const ICN = [8, 16, 22, 26, 30, 32];
 let PFN = "", PFI = "", PFP = null;
-function drawPf() { const box = $("pfBox"); if (!TME || famOf(TME.name)) { box.hidden = true; PFN = ""; return; } box.hidden = false; const me = TME.name, tch = isT(me), li = tch ? 5 : stat(me).li;
+function drawPf() { const box = $("pfBox"); $("pfGo").hidden = !TME || !!famOf(TME.name); $("pfHint").hidden = !!TME; if (!TME || famOf(TME.name)) { box.hidden = true; PFN = ""; return; } box.hidden = false; const me = TME.name, tch = isT(me), li = tch ? 5 : stat(me).li;
   if (!$("pfBm").options.length) { $("pfBm").append(new Option("월", "")); for (let i = 1; i <= 12; i++) $("pfBm").append(new Option(i + "월", String(i).padStart(2, "0"))); $("pfBd").append(new Option("일", "")); for (let i = 1; i <= 31; i++) $("pfBd").append(new Option(i + "일", String(i).padStart(2, "0"))); }
   if (PFN !== me) { PFN = me; PFP = null; const p = pf(me); $("pfNick").value = p.nick || ""; $("pfIntro").value = p.intro || ""; $("pfMood").value = p.mood || ""; $("pfMotto").value = p.motto || ""; $("pfBm").value = (p.bday || "").slice(0, 2); $("pfBd").value = (p.bday || "").slice(3); PFI = p.icon || ""; $("pfMsg").textContent = ""; }
   const g = $("pfIcons"); g.textContent = ""; PICONS.forEach((ic, i) => { const b = el("button", "", ic), need = ICN.findIndex(c => i < c); b.type = "button"; b.setAttribute("aria-pressed", PFI === ic);
@@ -1194,6 +1197,8 @@ $("fbBtn").addEventListener("click", () => { const text = $("fbtext").value.trim
   const fm = famOf(TME.name), to = fm && fm.kids.length > 1 ? $("fbto").value : "";
   famAct("축복 한 줄", text, $("fbBtn"), m, "축복을 보냈어요. " + (to || "자녀") + "에게 +" + D.fxp.bless + " XP를 전했어요!", to).then(ok => { if (ok) $("fbtext").value = ""; drawThanks(); }); });
 $("pfNick").addEventListener("input", drawPf);
+$("pfGoA").addEventListener("click", e => { e.preventDefault(); document.querySelector('#nav [data-go="me"]').click(); });
+$("pfHintB").addEventListener("click", () => document.querySelector('#nav [data-go="thanks"]').click());
 $("pfFile").addEventListener("change", e => { pickPhoto(e.target.files[0]); e.target.value = ""; });
 $("pfDel").addEventListener("click", () => { PFP = null; $("pfPhMsg").textContent = "지우는 중…"; call("setPhoto", ...targs(), "").then(reload).catch(e => { $("pfPhMsg").textContent = String(e); }); });
 $("pfBtn").addEventListener("click", () => { const m = $("pfMsg"), b = $("pfBtn"); b.disabled = true; m.className = "note"; m.textContent = "저장하는 중…";
