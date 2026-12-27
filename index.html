@@ -251,6 +251,15 @@ nav button{position:relative}
 #updBar{position:fixed;left:12px;right:12px;bottom:74px;z-index:60;background:#ffd35c;color:#1b1b22;border:0;border-radius:14px;padding:12px 14px;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.5);cursor:pointer}
 .npop>div{max-height:86vh;overflow:auto;text-align:center}
 .npop .pfrow{font-size:14.5px;line-height:1.55}
+.kchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.kchips button{background:#0f1014;border:1px solid #3a3f4a;color:#cfd3dc;border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer}
+.kchips button[aria-pressed="true"]{background:#6b4aa0;border-color:#b58cff;color:#fff;font-weight:700}
+.cheerl .ci em.ktag{flex:none;font-style:normal;font-size:11px;color:#d3b4ff;background:#231a33;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.cphrow{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.cphrow img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #3a3f4a}
+.cph{margin:6px 0 2px 46px}
+.cph img{display:block;max-width:min(260px,100%);max-height:260px;border-radius:12px;border:1px solid #3a3f4a;cursor:zoom-in}
+.cph.full{margin-left:0}.cph.full img{max-width:100%;max-height:none;cursor:zoom-out}
 </style>
 </head>
 <body>
@@ -273,7 +282,7 @@ nav button{position:relative}
     <section data-view="home" style="display:flex;flex-direction:column;gap:18px">
       <div class="board" id="board" hidden><h2>📌 학생반 알림장</h2><div id="boardL" style="display:flex;flex-direction:column;gap:14px"></div></div>
       <div class="panel" id="cheerP">
-        <h2>📣 응원 한마디</h2><div class="sub">학생반 모두에게 힘이 되는 한마디를 남겨요.</div>
+        <h2>📣 학생반 한마디</h2><div class="sub">응원, 출첵, 인사, 감사! 학생반 모두와 가볍게 한마디 나눠요.</div>
         <div id="bdayL" class="bdl" hidden></div>
         <div id="cheerW"></div><div id="cheerL" class="cheerl"></div>
       </div>
@@ -305,7 +314,7 @@ nav button{position:relative}
         <select id="who" aria-label="내 이름 고르기"></select>
       </div>
       <details class="panel" id="pfBox"><summary style="font-weight:700;cursor:pointer">🎨 내 프로필 꾸미기 (눌러서 열기)</summary>
-          <div class="sub" style="margin-top:8px">별명과 아이콘, 한 줄 소개를 정하면 응원 한마디, 구성원, 발자취에 함께 보여요. 별명 뒤에는 (내 이름)이 붙어요.</div>
+          <div class="sub" style="margin-top:8px">별명과 아이콘, 한 줄 소개를 정하면 학생반 한마디, 구성원, 발자취에 함께 보여요. 별명 뒤에는 (내 이름)이 붙어요.</div>
           <input id="pfNick" type="text" maxlength="8" placeholder="별명 (8자까지)" aria-label="별명" style="margin-top:8px">
           <div id="pfIcons" class="pficons" role="group" aria-label="아이콘 고르기"></div>
           <input id="pfIntro" type="text" maxlength="30" placeholder="한 줄 소개 (30자까지)" aria-label="한 줄 소개">
@@ -609,11 +618,11 @@ function stat(name) {
   const fseen = new Map();
   kidFams(name).forEach(f => (D.fmarks || []).filter(m => m.fam === f.name && FK[m.kind] && (!m.to || m.to === name)).forEach(m => { const id = m.kind + "|" + m.date, c = fseen.get(id) || 0; if (c >= (m.kind === "가정 필타" ? FMAX : 1)) return; fseen.set(id, c + 1);
     const pts = (D.fxp || {})[FK[m.kind][1]] || 0; if (pts) { xp += pts; log.push({ date: m.date, what: FK[m.kind][0], pts }); } }));
-  (D.cmarks || []).forEach(m => { const mine = m.name === name || kidFams(name).some(f => f.name === m.name); if (mine && D.cxp) { xp += D.cxp; log.push({ date: m.date, what: m.name === name ? "응원 한마디" : "우리 집 응원 한마디", pts: D.cxp }); } });
+  (D.cmarks || []).forEach(m => { const mine = m.name === name || kidFams(name).some(f => f.name === m.name); if (mine && D.cxp) { xp += D.cxp; log.push({ date: m.date, what: m.name === name ? "학생반 한마디" : "우리 집 학생반 한마디", pts: D.cxp }); } });
   if (D.tchxp && !isT(name) && !famOf(name)) { const ts = new Set();
-    (D.cmarks || []).filter(m => isT(m.name)).forEach(m => { xp += D.tchxp.act; log.push({ date: m.date, what: nk(m.name) + "의 응원 한마디", pts: D.tchxp.act }); });
+    (D.cmarks || []).filter(m => isT(m.name)).forEach(m => { xp += D.tchxp.act; log.push({ date: m.date, what: nk(m.name) + "의 학생반 한마디", pts: D.tchxp.act }); });
     (D.tmarks || []).filter(m => m.name === name).forEach(m => { xp += D.tchxp.cheer; log.push({ date: m.date, what: m.by + "의 응원 글", pts: D.tchxp.cheer }); }); }
-  { const rs = new Set(); (D.rmarks || []).forEach(m => { const mine = m.name === name || kidFams(name).some(f => f.name === m.name); if (!mine || !D.rxp) return; const id = m.name + "|" + m.date; if (rs.has(id)) return; rs.add(id); xp += D.rxp; log.push({ date: m.date, what: m.name === name ? "응원 한마디 답글" : "우리 집 응원 답글", pts: D.rxp }); }); }
+  { const rs = new Set(); (D.rmarks || []).forEach(m => { const mine = m.name === name || kidFams(name).some(f => f.name === m.name); if (!mine || !D.rxp) return; const id = m.name + "|" + m.date; if (rs.has(id)) return; rs.add(id); xp += D.rxp; log.push({ date: m.date, what: m.name === name ? "학생반 한마디 답글" : "우리 집 응원 답글", pts: D.rxp }); }); }
   const pseen = new Set();
   kidFams(name).forEach(f => (D.pmarks || []).filter(m => m.fam === f.name && (!m.kid || m.kid === name)).forEach(m => { const id = f.name + "|" + m.date; if (pseen.has(id)) return; pseen.add(id); const pts = (D.kxp || {}).reply; if (pts) { xp += pts; log.push({ date: m.date, what: "우리 집 답글", pts }); } }));
   const kseen = new Set();
@@ -680,8 +689,8 @@ function render() {
   ["howxp", "howxp2"].forEach(hid => { const hx = $(hid); hx.textContent = ""; const kvh = el("div", "kv");
   [["정각 출석", "한 번에 +" + D.xp.att], ...(D.xp.late != null && D.xp.late !== D.xp.att ? [["지각 출석", "한 번에 +" + D.xp.late]] : []), ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
    ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"],
-   ...(D.kxp ? [["가족에게 응원 보내기", "하루 한 번 +" + D.kxp.cheer], ["부모님 글에 답글", "하루 한 번 +" + D.kxp.reply], ["부모님이 내 응원에 답글", "하루 한 번 +" + D.kxp.reply], ["홈 화면 응원 한마디", "하루 한 번 +" + (D.cxp || 1) + " (부모님이 남겨도 쌓여요)"], ["응원 한마디에 답글", "하루 한 번 +" + (D.rxp || 1)]] : []),
-   ...(D.tchxp ? [["선생님의 응원 한마디", "선생님이 남기면 학생 모두에게 +" + D.tchxp.act], ["선생님이 나에게 보낸 응원", "받을 때마다 +" + D.tchxp.cheer]] : []),
+   ...(D.kxp ? [["가족에게 응원 보내기", "하루 한 번 +" + D.kxp.cheer], ["부모님 글에 답글", "하루 한 번 +" + D.kxp.reply], ["부모님이 내 응원에 답글", "하루 한 번 +" + D.kxp.reply], ["홈 화면 학생반 한마디", "하루 한 번 +" + (D.cxp || 1) + " (부모님이 남겨도 쌓여요)"], ["학생반 한마디에 답글", "하루 한 번 +" + (D.rxp || 1)]] : []),
+   ...(D.tchxp ? [["선생님의 학생반 한마디", "선생님이 남기면 학생 모두에게 +" + D.tchxp.act], ["선생님이 나에게 보낸 응원", "받을 때마다 +" + D.tchxp.cheer]] : []),
    ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "선생님이 확인하고 드려요 +" + D.fxp.meal]] : [])]
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
   const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "", "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
@@ -845,7 +854,7 @@ function drawPend() { const l = $("phlist"); l.textContent = ""; if (!PPL || !PP
 function drawBday() { const b = $("bdayL"); b.textContent = ""; b.hidden = true; const ps = D.profiles || {}, t = D.today, names = Object.keys(ps).filter(n => ps[n].bday && D.members.some(m => m.name === n));
   const today = names.filter(n => ps[n].bday === t.slice(5)), soon = [];
   for (let i = 1; i <= 7; i++) { const d = dayAdd(t, i).slice(5); names.filter(n => ps[n].bday === d).forEach(n => soon.push(Number(d.slice(0, 2)) + "/" + Number(d.slice(3)) + " " + dn(n))); }
-  if (today.length) { b.hidden = false; b.append(el("div", "", "🎂 오늘은 " + today.map(n => dn(n).replace(" 🎂", "")).join(", ") + "의 생일이에요! 응원 한마디로 축하해 주세요 🎉")); }
+  if (today.length) { b.hidden = false; b.append(el("div", "", "🎂 오늘은 " + today.map(n => dn(n).replace(" 🎂", "")).join(", ") + "의 생일이에요! 한마디로 축하해 주세요 🎉")); }
   if (soon.length) { b.hidden = false; b.append(el("div", "", "🎈 다가오는 생일: " + soon.join(", "))); } }
 function loadTC() { TCL = []; call("tList", PIN).then(r => { TCL = r; drawTC(); }).catch(() => {}); }
 function drawTC() { const l = $("tclist"); l.textContent = ""; (TCL || []).slice(0, 8).forEach(c => { const d = el("div", "ci"), x = el("button", "", "지우기"); x.type = "button";
@@ -1113,22 +1122,45 @@ function cheerNew() { const me = TME ? TME.name : "", first = !store.get("cseen"
   if (first) { store.set("cseen", String(mx)); fresh.length = 0; }
   else if (home) { fresh.forEach(i => CNEW.add(i)); if (mx > seen) store.set("cseen", String(mx)); }
   const n = home ? 0 : fresh.length; let dot = hb.querySelector(".ndot");
-  if (n) { if (!dot) { dot = el("span", "ndot"); hb.append(dot); } dot.textContent = n > 9 ? "9+" : String(n); hb.setAttribute("aria-label", "홈, 새 응원 " + n + "개"); }
+  if (n) { if (!dot) { dot = el("span", "ndot"); hb.append(dot); } dot.textContent = n > 9 ? "9+" : String(n); hb.setAttribute("aria-label", "홈, 새 글 " + n + "개"); }
   else { if (dot) dot.remove(); hb.removeAttribute("aria-label"); } }
+let CDR = { kind: "응원", val: "", photo: "" };
+const CPH = new Map(); let CPQ = [], CPB = false;
+/* 사진을 정사각이 아닌 원래 비율로 줄여 JPEG 자료로 만든다 */
+function shrink(file, side, q, maxLen) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { const k = Math.min(1, side / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    let d = c.toDataURL("image/jpeg", q); for (const x of [0.6, 0.5, 0.4]) { if (d.length <= maxLen) break; d = c.toDataURL("image/jpeg", x); } d.length <= maxLen ? ok(d) : no(); };
+  im.onerror = no; im.src = u; }); }
+function cheerImg(id) { const b = el("div", "cph"); b.dataset.cid = id; const d = CPH.get(id);
+  if (d) { const im = new Image(); im.src = d; im.alt = "함께 올린 사진"; im.onclick = () => b.classList.toggle("full"); b.append(im); }
+  else { b.append(el("span", "sub", d === "" ? "사진을 불러오지 못했어요." : "사진 불러오는 중…")); if (d === undefined && CPQ.indexOf(id) < 0) { CPQ.push(id); pumpPhotos(); } }
+  return b; }
+function pumpPhotos() { if (CPB || !CPQ.length) return; CPB = true; const id = CPQ.shift();
+  call("cheerPhoto", store.get("code"), id).then(d => { CPH.set(id, d || ""); }).catch(() => { CPH.set(id, ""); }).then(() => { CPB = false; const b = document.querySelector('.cph[data-cid="' + id + '"]'); if (b) b.replaceWith(cheerImg(id)); pumpPhotos(); }); }
 function drawCheer() {
   cheerNew();
   const w = $("cheerW"), l = $("cheerL"), cs = D.cheers || []; w.textContent = ""; l.textContent = "";
-  if (CNEW.size) l.append(el("div", "cnew", "🔔 새 응원이 " + CNEW.size + "개 올라왔어요!"));
-  if (!TME) w.append(el("div", "sub", "말씀 탭에서 내 이름으로 들어오면 응원을 남길 수 있어요."));
-  else if ((D.cmarks || []).some(m => m.name === TME.name && m.date === D.today)) w.append(el("div", "cheer", "오늘의 응원을 남겼어요! +" + D.cxp + " XP"));
-  else { const row = el("div", "rrow"), inp = document.createElement("input"), bt = el("button", "", "남기기 +" + D.cxp), m = el("div", "note");
-    inp.type = "text"; inp.maxLength = 50; inp.placeholder = "예) 오늘 하루 학생반 모두 화이팅!"; inp.setAttribute("aria-label", "응원 한마디"); bt.type = "button";
-    bt.onclick = () => { const t = inp.value.trim(); if (!t) { m.className = "note bad"; m.textContent = "응원을 한 줄이라도 적어 주세요."; return; }
-      bt.disabled = true; m.className = "note"; m.textContent = "남기는 중…";
-      call("cheerSay", ...targs(), t).then(reload).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
-    row.append(inp, bt); w.append(row, m); }
-  if (!cs.length) l.append(el("div", "sub", "아직 응원이 없어요. 첫 응원을 남겨 볼까요?"));
-  const line = (c, cls) => { const d = el("div", cls); { const nb = el("b", "", dn(c.name)); nb.dataset.pf = c.name; d.append(av(c.name), nb, el("span", "", c.text)); } if (CNEW.has(c.id)) d.append(el("em", "ntag", "NEW")); d.append(el("small", "", md(c.date)));
+  if (CNEW.size) l.append(el("div", "cnew", "🔔 새 글이 " + CNEW.size + "개 올라왔어요!"));
+  const KIC = { "응원": "📣", "출첵": "✅", "인사": "👋", "감사": "🙏" }, kinds = D.ckinds || ["응원"], cmax = D.cmax || 1;
+  const myToday = TME ? cs.filter(c => c.name === TME.name && c.date === D.today) : [], first = TME && !(D.cmarks || []).some(m => m.name === TME.name && m.date === D.today);
+  if (!TME) w.append(el("div", "sub", "말씀 탭에서 내 이름으로 들어오면 한마디를 남길 수 있어요."));
+  else if (myToday.length >= cmax) w.append(el("div", "cheer", "오늘의 한마디 " + cmax + "번을 모두 남겼어요! 내일 또 만나요 :)"));
+  else { const chips = el("div", "kchips"), row = el("div", "rrow"), inp = document.createElement("input"), bt = el("button", "", "남기기" + (first ? " +" + D.cxp : "")), m = el("div", "note");
+    if (kinds.indexOf(CDR.kind) < 0) CDR.kind = kinds[0];
+    kinds.forEach(k => { const c = el("button", "", (KIC[k] || "") + " " + k); c.type = "button"; c.setAttribute("aria-pressed", CDR.kind === k); c.onclick = () => { CDR.kind = k; drawCheer(); }; chips.append(c); });
+    const PH = { "응원": "예) 오늘 하루 학생반 모두 화이팅!", "출첵": "예) 출첵! 오늘도 말씀 필타 완료", "인사": "예) 좋은 아침~ 다들 잘 잤어?", "감사": "예) 맛있는 저녁 주셔서 감사해요" };
+    inp.type = "text"; inp.maxLength = 50; inp.placeholder = PH[CDR.kind] || ""; inp.value = CDR.val; inp.oninput = () => { CDR.val = inp.value; }; inp.setAttribute("aria-label", "학생반 한마디"); bt.type = "button";
+    bt.onclick = () => { const t = inp.value.trim(); if (!t && !CDR.photo) { m.className = "note bad"; m.textContent = "한 줄이라도 적어 주세요."; return; }
+      bt.disabled = true; m.className = "note"; m.textContent = CDR.photo ? "사진을 올리는 중… 조금만 기다려 주세요." : "남기는 중…";
+      call("cheerSay", ...targs(), t, "", CDR.kind, CDR.photo || "").then(() => { CDR = { kind: CDR.kind, val: "", photo: "" }; return reload(); }).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
+    row.append(inp, bt); w.append(chips, row);
+    if (D.cphoto && !myToday.some(c => c.ph)) { const pr = el("div", "cphrow"), lb = el("label", "hb", CDR.photo ? "📷 사진 바꾸기" : "📷 사진 붙이기 (하루 1장)"), fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*"; fi.hidden = true; lb.style.cursor = "pointer"; lb.append(fi);
+      fi.onchange = () => { const f = fi.files[0]; if (!f) return; shrink(f, 960, 0.72, 600000).then(d => { CDR.photo = d; drawCheer(); }).catch(() => { m.className = "note bad"; m.textContent = "이 사진은 열 수 없어요. 다른 사진을 골라 주세요."; }); };
+      pr.append(lb); if (CDR.photo) { const im = new Image(), x = el("button", "rbtn", "사진 빼기"); im.src = CDR.photo; im.alt = "붙일 사진 미리 보기"; x.type = "button"; x.onclick = () => { CDR.photo = ""; drawCheer(); }; pr.append(im, x); }
+      w.append(pr, el("div", "sub", "친구가 함께 찍힌 사진은 친구에게 먼저 물어보고 올려요.")); }
+    w.append(el("div", "sub", "하루 " + cmax + "번까지 남길 수 있어요. 오늘 " + myToday.length + "번 남겼어요." + (first ? "" : " 경험치는 하루 첫 글에 쌓여요.")), m); }
+  if (!cs.length) l.append(el("div", "sub", "아직 글이 없어요. 첫 한마디를 남겨 볼까요?"));
+  const line = (c, cls) => { const d = el("div", cls); { const nb = el("b", "", dn(c.name)); nb.dataset.pf = c.name; d.append(av(c.name), nb); if (c.kind) d.append(el("em", "ktag", (KIC[c.kind] || "") + " " + c.kind)); d.append(el("span", "", c.text)); } if (CNEW.has(c.id)) d.append(el("em", "ntag", "NEW")); d.append(el("small", "", md(c.date)));
     if (TME && c.name === TME.name) { const e = el("button", "", "수정"), x = el("button", "", "삭제"); e.type = x.type = "button";
       const send = (t, b) => { b.disabled = true; call("cheerEdit", ...targs(), c.id, t).then(reload).catch(err => { b.disabled = false; b.textContent = String(err).replace(/^Error: /, ""); logoutIfPin(err); }); };
       const edit = () => { const inp = document.createElement("input"), sv = el("button", "", "저장"); inp.type = "text"; inp.maxLength = 50; inp.value = CED.val; inp.oninput = () => { CED.val = inp.value; }; inp.setAttribute("aria-label", "글 수정"); inp.style.flex = "1"; inp.style.minWidth = "0"; sv.type = "button";
@@ -1138,7 +1170,7 @@ function drawCheer() {
       d.append(e, x); if (CED && CED.id === c.id) edit(); }
     else if (PIN) { const h = el("button", "", "숨기기"); h.type = "button"; h.onclick = () => { h.disabled = true; call("cheerHide", PIN, c.id).then(reload).catch(() => { h.disabled = false; }); }; d.append(h); }
     return d; };
-  cs.slice(0, 12).forEach(c => { const wr = el("div", "cw"), d = line(c, "ci"), rs = c.replies || []; wr.append(d); rs.forEach(r => wr.append(line(r, "ci cr")));
+  cs.slice(0, 12).forEach(c => { const wr = el("div", "cw"), d = line(c, "ci"), rs = c.replies || []; wr.append(d); if (c.ph) wr.append(cheerImg(c.id)); rs.forEach(r => wr.append(line(r, "ci cr")));
     if (TME && !rs.some(r => r.name === TME.name)) {
       const dft = D.drafts && nk(TME.name) === "정관T" && c.name !== TME.name ? D.drafts[c.id] : "";
       if (dft && !CSK.has(c.id)) CSK.set(c.id, { id: c.id, val: dft, d: 1 });
@@ -1381,7 +1413,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && b.dataset.go === "home") drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798385838";
+const BUILD = "1798386454";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
