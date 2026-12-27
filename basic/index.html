@@ -221,6 +221,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .cheerl .ci.cr{margin-left:18px;background:#14161b;border-left:3px solid #8b5fb3;font-size:14px}
 .rrow.cr{margin:0 0 0 18px}
 .rbtn{align-self:flex-start;margin-left:18px;border:0;background:none;color:#b79be0;font:inherit;font-size:12.5px;padding:2px 0;text-decoration:underline}
+.pficons{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:10px 0}
+.pficons button{border:1px solid var(--line);background:#0a0b0d;border-radius:10px;font-size:20px;padding:6px 0;line-height:1.2}
+.pficons button[aria-pressed="true"]{border-color:#ffd35c;background:#2a2412}
 </style>
 </head>
 <body>
@@ -339,6 +342,15 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
           <div class="note" id="wMsg"></div>
         </div>
         <div id="tcal" style="display:flex;flex-direction:column;gap:18px"></div>
+        <details class="panel" id="pfBox"><summary style="font-weight:700;cursor:pointer">🎨 내 프로필 꾸미기</summary>
+          <div class="sub" style="margin-top:8px">별명과 아이콘, 한 줄 소개를 정하면 응원 한마디, 구성원, 발자취에 함께 보여요. 별명 뒤에는 (내 이름)이 붙어요.</div>
+          <input id="pfNick" type="text" maxlength="8" placeholder="별명 (8자까지)" aria-label="별명" style="margin-top:8px">
+          <div id="pfIcons" class="pficons" role="group" aria-label="아이콘 고르기"></div>
+          <input id="pfIntro" type="text" maxlength="30" placeholder="한 줄 소개 (30자까지)" aria-label="한 줄 소개">
+          <div class="sub" id="pfPrev"></div>
+          <button class="btn gp" id="pfBtn" type="button" style="margin-top:8px">프로필 저장</button>
+          <div class="note" id="pfMsg"></div>
+        </details>
         <button class="hb x" id="tlogout" type="button" style="align-self:flex-start">다른 이름으로 바꾸기</button>
       </div>
       <div class="panel gn">
@@ -700,7 +712,7 @@ function card(s, countW, isMe) {
   const t = stat(s.name), c = el("div", "card" + (isMe ? " me" : ""));
   const top = el("div", "top"), left = el("div");
   const gchip = el("span", "chip", s.grade); gchip.style.setProperty("--gc", gcolor(s.grade));
-  left.append(el("span", "name", s.name), " ", gchip);
+  left.append(el("span", "name", dn(s.name)), " ", gchip);
   top.append(left, el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
   const bar = el("div", "xp"), inner = el("i"), lo = D.levels[t.li][0], hi = t.nxt ? t.nxt[0] : lo + 1;
   inner.style.width = Math.min(100, (t.xp - lo) / (hi - lo) * 100) + "%"; bar.append(inner);
@@ -731,9 +743,10 @@ const GC = { "중1": "#3ddc97", "중2": "#4aa8ff", "중3": "#b58cff", "고1": "#
 const GX = ["#3ddc97", "#4aa8ff", "#b58cff", "#ffb020", "#ff6b9d", "#2fd3d3", "#e6e06a"];
 function gcolor(g) { if (GC[g]) return GC[g]; const all = [...new Set(students().map(s => s.grade))]; return GX[Math.max(0, all.indexOf(g)) % GX.length]; }
 function person(m) {
-  const p = el("div", "person"); if (m.type === "학생") p.style.setProperty("--gc", gcolor(m.grade)); p.append(el("b", "", m.name));
+  const p = el("div", "person"); if (m.type === "학생") p.style.setProperty("--gc", gcolor(m.grade)); p.append(el("b", "", (pf(m.name).icon ? pf(m.name).icon + " " : "") + (pf(m.name).nick && m.type !== "교사" ? pf(m.name).nick + "(" + m.name + ")" : m.name)));
   if (m.role) p.append(el("div", "r", m.role));
-  if (m.intro) p.append(el("div", "i", m.intro));
+  const it = pf(m.name).intro || m.intro; if (it) p.append(el("div", "i", it));
+  if (PIN && (pf(m.name).nick || pf(m.name).icon || pf(m.name).intro)) { const x = el("button", "rbtn", "프로필 지우기"); x.type = "button"; x.style.marginLeft = "0"; x.onclick = () => { x.disabled = true; call("resetProfile", PIN, m.name).then(reload).catch(() => { x.disabled = false; }); }; p.append(x); }
   return p;
 }
 
@@ -750,6 +763,14 @@ function famDone(fam, kind, from) { return (D.fmarks || []).some(m => m.fam === 
 let TCL = null, TFR = null;
 const nk = n => { const m = D && D.members.find(x => x.name === n); return (m && m.nick) || n; };
 const isT = n => D.members.some(x => x.name === n && x.type === "교사");
+const PICONS = ["😀","😎","🤗","🥳","😺","🐶","🐰","🐻","🦊","🐼","🐯","🦁","🐧","🐥","🦄","🐳","⚽","🏀","🏐","🎸","🎧","🎨","📚","🍀","🌸","🌈","⭐","🔥","🍇","🍕","🚀","✝️"];
+const pf = n => (D && D.profiles && D.profiles[n]) || {};
+const dn = n => { const p = pf(n), m = D.members.find(x => x.name === n), t = m && m.type === "교사" && m.nick; return (p.icon ? p.icon + " " : "") + (t ? t : p.nick ? p.nick + "(" + n + ")" : n); };
+let PFN = "", PFI = "";
+function drawPf() { const box = $("pfBox"); if (!TME || famOf(TME.name)) { box.hidden = true; PFN = ""; return; } box.hidden = false;
+  if (PFN !== TME.name) { PFN = TME.name; const p = pf(TME.name); $("pfNick").value = p.nick || ""; $("pfIntro").value = p.intro || ""; PFI = p.icon || ""; $("pfMsg").textContent = ""; }
+  const g = $("pfIcons"); g.textContent = ""; PICONS.forEach(ic => { const b = el("button", "", ic); b.type = "button"; b.setAttribute("aria-pressed", PFI === ic); b.onclick = () => { PFI = PFI === ic ? "" : ic; drawPf(); }; g.append(b); });
+  const nv = $("pfNick").value.trim(); $("pfPrev").textContent = "이렇게 보여요: " + (PFI ? PFI + " " : "") + (isT(TME.name) ? nk(TME.name) : nv ? nv + "(" + TME.name + ")" : TME.name); }
 function loadTC() { TCL = []; call("tList", PIN).then(r => { TCL = r; drawTC(); }).catch(() => {}); }
 function drawTC() { const l = $("tclist"); l.textContent = ""; (TCL || []).slice(0, 8).forEach(c => { const d = el("div", "ci"), x = el("button", "", "지우기"); x.type = "button";
   x.onclick = () => { x.disabled = true; call("tDel", PIN, c.id).then(r => { TCL = r; return reload(); }).catch(() => { x.disabled = false; }); };
@@ -841,7 +862,7 @@ function checkLevelUp() {
 function myVine(name) {
   const t = stat(name), p = el("div", "panel"), top = el("div", "top");
   top.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px";
-  top.append(el("h2", "", nk(name) + "의 레벨"), el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
+  top.append(el("h2", "", (pf(name).icon ? pf(name).icon + " " : "") + (isT(name) ? nk(name) : pf(name).nick || name) + "의 레벨"), el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
   const bar = el("div", "xp"), inner = el("i"), lo = D.levels[t.li][0], hi = t.nxt ? t.nxt[0] : lo + 1;
   inner.style.width = Math.min(100, (t.xp - lo) / (hi - lo) * 100) + "%"; bar.append(inner);
   const xpt = el("div", "xpt"); xpt.append(el("span", "", t.xp + " XP"), el("span", "", t.nxt ? t.nxt[1] + "까지 " + (t.nxt[0] - t.xp) : "최고 레벨"));
@@ -902,7 +923,7 @@ function noteCard(t, mode) {
   c.append(f); return c;
 }
 function drawThanks() {
-  if (D) drawCheer();
+  if (D) { drawCheer(); drawPf(); }
   const tn = $("tname"), keep = tn.value || store.get("me"); tn.textContent = ""; tn.append(new Option("이름을 골라 주세요", ""));
   D.members.forEach(s => tn.append(new Option((s.nick || s.name) + (s.grade ? " (" + s.grade + ")" : ""), s.name)));
   const isTest = n => !!D.test && (n === D.test.kid || n === D.test.fam);
@@ -996,7 +1017,7 @@ function drawCheer() {
       call("cheerSay", ...targs(), t).then(reload).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
     row.append(inp, bt); w.append(row, m); }
   if (!cs.length) l.append(el("div", "sub", "아직 응원이 없어요. 첫 응원을 남겨 볼까요?"));
-  const line = (c, cls) => { const d = el("div", cls); d.append(el("b", "", nk(c.name)), el("span", "", c.text), el("small", "", md(c.date)));
+  const line = (c, cls) => { const d = el("div", cls); d.append(el("b", "", dn(c.name)), el("span", "", c.text), el("small", "", md(c.date)));
     if (TME && c.name === TME.name) { const e = el("button", "", "수정"), x = el("button", "", "삭제"); e.type = x.type = "button";
       const send = (t, b) => { b.disabled = true; call("cheerEdit", ...targs(), c.id, t).then(reload).catch(err => { b.disabled = false; b.textContent = String(err).replace(/^Error: /, ""); logoutIfPin(err); }); };
       const edit = () => { const inp = document.createElement("input"), sv = el("button", "", "저장"); inp.type = "text"; inp.maxLength = 50; inp.value = CED.val; inp.oninput = () => { CED.val = inp.value; }; inp.setAttribute("aria-label", "글 수정"); inp.style.flex = "1"; inp.style.minWidth = "0"; sv.type = "button";
@@ -1114,6 +1135,9 @@ $("fbBtn").addEventListener("click", () => { const text = $("fbtext").value.trim
   if (!text) { m.className = "note bad"; m.textContent = "자녀에게 전할 축복이나 응원을 한 줄 적어 주세요."; return; }
   const fm = famOf(TME.name), to = fm && fm.kids.length > 1 ? $("fbto").value : "";
   famAct("축복 한 줄", text, $("fbBtn"), m, "축복을 보냈어요. " + (to || "자녀") + "에게 +" + D.fxp.bless + " XP를 전했어요!", to).then(ok => { if (ok) $("fbtext").value = ""; drawThanks(); }); });
+$("pfNick").addEventListener("input", drawPf);
+$("pfBtn").addEventListener("click", () => { const m = $("pfMsg"), b = $("pfBtn"); b.disabled = true; m.className = "note"; m.textContent = "저장하는 중…";
+  call("setProfile", ...targs(), $("pfNick").value.trim(), PFI, $("pfIntro").value.trim()).then(reload).then(() => { m.className = "note ok"; m.textContent = "프로필을 저장했어요!"; }).catch(e => { m.className = "note bad"; m.textContent = String(e); logoutIfPin(e); }).finally(() => { b.disabled = false; }); });
 $("tcBtn").addEventListener("click", () => { const m = $("tcMsg"), b = $("tcBtn"), to = $("tcto").value, text = $("tctext").value.trim();
   if (!to) { m.className = "note bad"; m.textContent = "받는 학생을 골라 주세요."; return; } if (!text) { m.className = "note bad"; m.textContent = "응원을 한 줄이라도 적어 주세요."; return; }
   b.disabled = true; m.className = "note"; m.textContent = "보내는 중…";
