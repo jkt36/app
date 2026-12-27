@@ -206,6 +206,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .bless{background:#0a0b0d;border:1px solid #4a3566;border-radius:10px;padding:10px 12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .bless small{display:block;color:#b9a6d6;font-size:12px}
 .board .bn+.bn{border-top:1px dashed #5d8a74;padding-top:12px}
+.bless .rp{margin-top:8px;padding:6px 0 0 12px;border-left:3px solid #8b5fb3;color:#e5d4ff;font-size:14px}
+.bless .rp b{color:#d3b4ff;margin-right:6px}
+.rrow{display:flex;gap:8px;margin-top:8px}
+.rrow input{flex:1;min-width:0}
+.rrow button{flex:none;border:0;border-radius:10px;background:#6a4294;color:#fff;font:inherit;font-weight:700;padding:0 14px}
 </style>
 </head>
 <body>
@@ -527,6 +532,9 @@ function stat(name) {
   const fseen = new Map();
   kidFams(name).forEach(f => (D.fmarks || []).filter(m => m.fam === f.name && FK[m.kind]).forEach(m => { const id = m.kind + "|" + m.date, c = fseen.get(id) || 0; if (c >= (m.kind === "가정 필타" ? FMAX : 1)) return; fseen.set(id, c + 1);
     const pts = (D.fxp || {})[FK[m.kind][1]] || 0; if (pts) { xp += pts; log.push({ date: m.date, what: FK[m.kind][0], pts }); } }));
+  const kseen = new Set();
+  (D.kmarks || []).filter(m => m.name === name).forEach(m => { const id = m.kind + "|" + m.date; if (kseen.has(id)) return; kseen.add(id);
+    const pts = m.kind === "응원" ? (D.kxp || {}).cheer : (D.kxp || {}).reply; if (pts) { xp += pts; log.push({ date: m.date, what: m.kind === "응원" ? "가족에게 응원" : "부모님 글에 답글", pts }); } });
   log.sort((a, b) => a.date < b.date ? 1 : -1);
   let li = 0; D.levels.forEach((l, i) => { if (xp >= l[0]) li = i; });
   return { xp, run, best, count: mine.size, li, nxt: D.levels[li + 1], log, mine, grapes: [seen.n, seen.t, seen.w].reduce((a, m) => a + [...m.values()].reduce((x, y) => x + y, 0), 0) };
@@ -588,6 +596,7 @@ function render() {
   ["howxp", "howxp2"].forEach(hid => { const hx = $(hid); hx.textContent = ""; const kvh = el("div", "kv");
   [["정각 출석", "한 번에 +" + D.xp.att], ...(D.xp.late != null && D.xp.late !== D.xp.att ? [["지각 출석", "한 번에 +" + D.xp.late]] : []), ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
    ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"],
+   ...(D.kxp ? [["가족에게 응원 보내기", "하루 한 번 +" + D.kxp.cheer], ["부모님 글에 답글", "하루 한 번 +" + D.kxp.reply]] : []),
    ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "선생님이 확인하고 드려요 +" + D.fxp.meal]] : [])]
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
   const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "", "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
@@ -707,8 +716,8 @@ const targs = () => [store.get("code"), TME.name, TME.pin];
 function reload() { return call("getData", store.get("code"), PIN).then(d => { D = d; render(); }); }
 function loadMine() {
   if (!TME) return Promise.resolve();
-  if (famOf(TME.name)) return call("famMine", ...targs()).then(r => { FMY = r; drawThanks(); });
-  return Promise.all([call("myThanks", ...targs()), kidFams(TME.name).length ? call("famFor", ...targs()) : []]).then(r => { TMY = r[0]; TBL = r[1]; drawThanks(); });
+  if (famOf(TME.name)) return call("famTalk", ...targs()).then(r => { FMY = r; drawThanks(); });
+  return Promise.all([call("myThanks", ...targs()), kidFams(TME.name).length ? call("famTalk", ...targs()) : []]).then(r => { TMY = r[0]; TBL = r[1]; drawThanks(); });
 }
 /* 실천 하나(사람·날짜·종류)가 포도알 하나 */
 function acts(ym) {
@@ -871,8 +880,7 @@ function drawThanks() {
       vc.append(dots, fam ? (td ? "오늘 우리 집 필타 " + FMAX + "번 완료! 오늘 자녀에게 +" + (FMAX * D.fxp.typing) + " XP를 전했어요. 내일 또 만나요 ^^" : tn ? tn + "번째 필타 완료! 자녀에게 +" + D.fxp.typing + " XP를 전했어요. 앞으로 " + (FMAX - tn) + "번 더 할 수 있어요 ^^" : "오늘 " + FMAX + "번까지 할 수 있어요. 자녀를 위해 말씀을 새겨 볼까요?") : tn === 0 ? "오늘 " + TMAX + "번까지 할 수 있어요. 첫 번째 필타를 시작해 볼까요?" : td ? "오늘 " + TMAX + "번을 모두 채웠어요! 오늘 필타로 +" + (TMAX * D.txp.typing) + " XP. 말씀이 마음에 새겨졌어요. 내일 또 만나요 ^^" : TMAX - tn === 1 ? tn + "번째 필타 완료! +" + D.txp.typing + " XP 쌓였어요. 마지막 한 번 남았어요. 힘내요 ^^" : tn + "번째 필타 완료! +" + D.txp.typing + " XP 쌓였어요. 앞으로 " + (TMAX - tn) + "번 더 할 수 있어요 ^^"); }
     const wd = doneToday("w"); $("wBtn").disabled = wd; $("wBtn").textContent = wd ? "오늘 가정예배 완료 (+" + D.txp.worship + " XP)" : "가정예배 드렸어요";
     const tc = $("tcal"); tc.textContent = "";
-    if (!fam) { if (TBL && TBL.length) { const bp = el("div", "panel"); bp.append(el("h2", "", "우리 집에서 온 축복·응원"), el("div", "sub", "나에게만 보이는 글이에요."));
-        TBL.slice(0, 5).forEach(x => { const c = el("div", "bless"); c.append(el("small", "", md(x.date)), x.text); bp.append(c); }); $("twrite").insertBefore(bp, $("twrite").firstChild); bp.id = "blessIn"; }
+    if (!fam) { if (kidFams(TME.name).length) { const bp = kidTalk(); $("twrite").insertBefore(bp, $("twrite").firstChild); }
       tc.append(myVine(TME.name), calPanel(TME.name)); }
   }
   document.querySelectorAll("#ttab button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === TTAB ? "true" : "false"));
@@ -929,6 +937,33 @@ function drawAdmin() {
 }
 let NBY = "";
 function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
+function sayTalk(kind, text, to, btn, msg) {
+  if (!text) { msg.className = "note bad"; msg.textContent = "글을 한 줄이라도 적어 주세요."; return; }
+  btn.disabled = true; msg.className = "note"; msg.textContent = "보내는 중…";
+  call("famSay", ...targs(), kind, text, to || "").then(r => { if (famOf(TME.name)) FMY = r; else TBL = r; return reload(); })
+    .catch(e => { msg.className = "note bad"; msg.textContent = String(e); btn.disabled = false; logoutIfPin(e); });
+}
+function talkCard(x, me, canReply) {
+  const c = el("div", "bless"); c.append(el("small", "", md(x.date) + " · " + (x.by === me ? "내가 보낸 글" : x.by)), x.text);
+  x.replies.forEach(r => { const d = el("div", "rp"); d.append(el("b", "", r.by === me ? "나" : r.by), r.text); c.append(d); });
+  if (canReply) { const row = el("div", "rrow"), inp = document.createElement("input"), bt = el("button", "", famOf(me) ? "답글" : "답글 +" + D.kxp.reply), m = el("div", "note");
+    inp.type = "text"; inp.maxLength = 300; inp.placeholder = "답글을 적어 보세요"; inp.setAttribute("aria-label", "답글"); bt.type = "button";
+    bt.onclick = () => sayTalk("답글", inp.value.trim(), x.id, bt, m); row.append(inp, bt); c.append(row, m); }
+  return c;
+}
+function kidTalk() {
+  const me = TME.name, bp = el("div", "panel"), th = TBL || []; bp.id = "blessIn";
+  bp.append(el("h2", "", "우리 가족과 주고받는 글"), el("div", "sub", "나와 우리 가족만 보는 글이에요."));
+  const sent = (D.kmarks || []).some(m => m.name === me && m.kind === "응원" && m.date === D.today);
+  if (sent) bp.append(el("div", "cheer", "오늘 가족에게 응원을 보냈어요! +" + D.kxp.cheer + " XP"));
+  else { const ta = document.createElement("textarea"), bt = el("button", "btn gp", "가족에게 응원 보내기 (+" + D.kxp.cheer + " XP)"), m = el("div", "note");
+    ta.maxLength = 300; ta.placeholder = "예) 엄마 아빠, 오늘도 감사해요. 사랑해요!"; ta.setAttribute("aria-label", "가족에게 보내는 응원"); ta.style.minHeight = "70px"; bt.type = "button";
+    bt.onclick = () => sayTalk("응원", ta.value.trim(), "", bt, m); bp.append(ta, bt, m); }
+  const got = th.filter(x => x.fromFam), mine = th.filter(x => !x.fromFam);
+  if (got.length) { bp.append(el("div", "stt", "우리 집에서 온 축복·응원")); got.slice(0, 5).forEach(x => bp.append(talkCard(x, me, !x.replies.some(r => r.by === me)))); }
+  if (mine.length) { bp.append(el("div", "stt", "내가 보낸 응원")); mine.slice(0, 5).forEach(x => bp.append(talkCard(x, me, false))); }
+  return bp;
+}
 function drawFam(fam) {
   const h = $("fhead"); h.textContent = "";
   h.append(el("h2", "", fam.name), el("div", "sub", "가정 미션은 4가지예요. 하면 자녀 모두에게 똑같이 경험치가 쌓여요."));
@@ -943,7 +978,9 @@ function drawFam(fam) {
   { const done = fam.kids.filter(k => (D.marks || []).some(m => m.name === k && m.date === D.today && kkey(m.kind) === "w"));
     $("fworN").textContent = "가정예배 경험치(+" + D.txp.worship + " XP)는 예배를 드린 뒤 자녀가 자기 화면에서 \"가정예배 드렸어요\"를 눌러 받습니다. 부모님은 누르지 않으셔도 돼요." + (done.length ? " 오늘은 " + done.join(", ") + " 완료!" : ""); }
   const l = $("fblist"); l.textContent = "";
-  if (FMY && FMY.length) { l.append(el("div", "stt", "보낸 글")); FMY.slice(0, 5).forEach(x => { const c = el("div", "bless"); c.append(el("small", "", md(x.date)), x.text); l.append(c); }); }
+  const th = FMY || [], mineT = th.filter(x => x.fromFam), kidT = th.filter(x => !x.fromFam);
+  if (mineT.length) { l.append(el("div", "stt", "보낸 글과 자녀의 답글")); mineT.slice(0, 5).forEach(x => l.append(talkCard(x, fam.name, false))); }
+  if (kidT.length) { l.append(el("div", "stt", "자녀가 보낸 응원")); kidT.slice(0, 8).forEach(x => l.append(talkCard(x, fam.name, !x.replies.some(r => r.by === fam.name)))); }
 }
 function famAct(kind, text, btn, msg, okText) {
   btn.disabled = true; msg.className = "note"; msg.textContent = "기록하는 중…";
