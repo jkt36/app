@@ -421,10 +421,20 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <div class="panel">
           <h2>학생반 알림장 쓰기</h2>
           <div class="sub">홈 화면 맨 위 칠판에 보입니다. 선생님마다 글을 하나씩 올릴 수 있어요. 글쓴이를 고르면 그 선생님의 지금 글이 나오고, 고쳐서 저장하면 그 글만 바뀝니다. 비우고 저장하면 그 선생님의 글만 내려갑니다.</div>
-          <select id="nby" aria-label="글쓴이"><option value="명서P">글쓴이: 명서P</option><option value="정관T">글쓴이: 정관T</option><option value="상경T">글쓴이: 상경T</option></select>
+          <select id="nby" aria-label="글쓴이"><option value="명서P">글쓴이: 명서P</option><option value="정관T">글쓴이: 정관T</option><option value="상경T">글쓴이: 상경T</option><option value="엄정숙A">글쓴이: 엄정숙A</option></select>
           <textarea id="ntext" maxlength="1000" placeholder="예) 1월 2일 안식일 오후 5시, 청소년교회에서 만나요!&#10;준비물: 성경, 편한 옷" aria-label="알림장 내용" style="min-height:120px"></textarea>
           <button class="btn" id="nBtn" type="button">알림장 저장</button>
           <div class="note" id="nMsg"></div>
+        </div>
+        <div class="panel">
+          <h2>학생에게 응원 보내기</h2>
+          <div class="sub">한 학생에게만 보이는 응원 글이에요. 받은 학생은 말씀 탭 맨 위에서 읽고, 경험치가 쌓입니다. 선생님 한 분이 한 학생에게 하루 한 번 보낼 수 있어요.</div>
+          <select id="tcby" aria-label="글쓴이"><option value="명서P">글쓴이: 명서P</option><option value="정관T">글쓴이: 정관T</option><option value="상경T">글쓴이: 상경T</option><option value="엄정숙A">글쓴이: 엄정숙A</option></select>
+          <select id="tcto" aria-label="받는 학생"></select>
+          <textarea id="tctext" maxlength="300" placeholder="예) 오늘 찬양할 때 네 목소리가 참 좋았어. 와 줘서 고마워!" aria-label="응원 글" style="min-height:90px"></textarea>
+          <button class="btn" id="tcBtn" type="button">응원 보내기</button>
+          <div class="note" id="tcMsg"></div>
+          <div id="tclist" class="cheerl"></div>
         </div>
         <div class="panel">
           <h2>식사 당번 경험치 주기</h2>
@@ -498,7 +508,7 @@ let D = null, PIN = "";
 if (BASIC) document.addEventListener("DOMContentLoaded", () => { $("navT").textContent = "말씀"; $("heroK").textContent = "오늘도, 말씀"; $("heroQ").textContent = "말씀 필타와 가정예배"; });
 
 function openTeacher(v) { PIN = v; store.set("tk", v); $("pinBox").hidden = true; $("checkBox").hidden = false; render(); reload().then(loadMine).catch(() => {}); }
-function closeTeacher() { PIN = ""; store.set("tk", ""); $("pinBox").hidden = false; $("checkBox").hidden = true; $("pin").value = ""; render(); reload().catch(() => {}); }
+function closeTeacher() { PIN = ""; TCL = null; store.set("tk", ""); $("pinBox").hidden = false; $("checkBox").hidden = true; $("pin").value = ""; render(); reload().catch(() => {}); }
 /* 이 기기에서 교사로 한 번 열었으면 다음에도 교사 화면 유지. 비밀번호가 바뀌었으면 자동으로 닫힘 */
 function keepTeacher() { const v = store.get("tk"); if (!v || PIN) return; call("checkPin", v).then(() => openTeacher(v)).catch(e => { if (String(e).includes("비밀번호")) store.set("tk", ""); }); }
 function start() {
@@ -544,6 +554,10 @@ function stat(name) {
   kidFams(name).forEach(f => (D.fmarks || []).filter(m => m.fam === f.name && FK[m.kind] && (!m.to || m.to === name)).forEach(m => { const id = m.kind + "|" + m.date, c = fseen.get(id) || 0; if (c >= (m.kind === "가정 필타" ? FMAX : 1)) return; fseen.set(id, c + 1);
     const pts = (D.fxp || {})[FK[m.kind][1]] || 0; if (pts) { xp += pts; log.push({ date: m.date, what: FK[m.kind][0], pts }); } }));
   (D.cmarks || []).forEach(m => { const mine = m.name === name || kidFams(name).some(f => f.name === m.name); if (mine && D.cxp) { xp += D.cxp; log.push({ date: m.date, what: m.name === name ? "응원 한마디" : "우리 집 응원 한마디", pts: D.cxp }); } });
+  if (D.tchxp && !isT(name) && !famOf(name)) { const ts = new Set();
+    (D.marks || []).filter(m => m.kind === "말씀 필타" && isT(m.name)).forEach(m => { const id = m.name + "|" + m.date; if (ts.has(id)) return; ts.add(id); xp += D.tchxp.act; log.push({ date: m.date, what: nk(m.name) + "의 말씀 필타", pts: D.tchxp.act }); });
+    (D.cmarks || []).filter(m => isT(m.name)).forEach(m => { xp += D.tchxp.act; log.push({ date: m.date, what: nk(m.name) + "의 응원 한마디", pts: D.tchxp.act }); });
+    (D.tmarks || []).filter(m => m.name === name).forEach(m => { xp += D.tchxp.cheer; log.push({ date: m.date, what: m.by + "의 응원 글", pts: D.tchxp.cheer }); }); }
   const pseen = new Set();
   kidFams(name).forEach(f => (D.pmarks || []).filter(m => m.fam === f.name && (!m.kid || m.kid === name)).forEach(m => { const id = f.name + "|" + m.date; if (pseen.has(id)) return; pseen.add(id); const pts = (D.kxp || {}).reply; if (pts) { xp += pts; log.push({ date: m.date, what: "우리 집 답글", pts }); } }));
   const kseen = new Set();
@@ -611,6 +625,7 @@ function render() {
   [["정각 출석", "한 번에 +" + D.xp.att], ...(D.xp.late != null && D.xp.late !== D.xp.att ? [["지각 출석", "한 번에 +" + D.xp.late]] : []), ...(D.xp.streak ? [["3주 연속 출석", "+" + D.xp.streak + " 더"]] : []), ...(BASIC ? [] : [["감사 한 줄", "하루 한 번 +" + D.txp.note]]),
    ["말씀 필타", "한 번에 +" + D.txp.typing + " (하루 " + TMAX + "번까지)"], ["가정예배", "하루 한 번 +" + D.txp.worship], ["보너스", "발표, 봉사, 친구 초대 등 선생님이 드려요"],
    ...(D.kxp ? [["가족에게 응원 보내기", "하루 한 번 +" + D.kxp.cheer], ["부모님 글에 답글", "하루 한 번 +" + D.kxp.reply], ["부모님이 내 응원에 답글", "하루 한 번 +" + D.kxp.reply], ["홈 화면 응원 한마디", "하루 한 번 +" + (D.cxp || 1) + " (부모님이 남겨도 쌓여요)"]] : []),
+   ...(D.tchxp ? [["선생님의 말씀 필타·응원 한마디", "선생님이 하면 학생 모두에게 +" + D.tchxp.act], ["선생님이 나에게 보낸 응원", "받을 때마다 +" + D.tchxp.cheer]] : []),
    ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "선생님이 확인하고 드려요 +" + D.fxp.meal]] : [])]
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
   const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "", "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
@@ -666,6 +681,7 @@ function render() {
   { const ns = D.notices || (D.notice ? [D.notice] : []), bl = $("boardL"); $("board").hidden = !ns.length; bl.textContent = "";
     ns.forEach(n => { const w = el("div", "bn"); w.append(el("div", "bt", n.text), el("div", "bd", md(n.date) + (n.by ? " · " + n.by : ""))); bl.append(w); }); }
   { const nb = $("nby"), k = store.get("nby"); if (k && !NBY) nb.value = k; fillNotice(false); }
+  { const st = $("tcto"), keep = st.value; st.textContent = ""; st.append(new Option("받는 학생을 골라 주세요", "")); D.members.filter(m => m.type === "학생").forEach(m => st.append(new Option(m.name + " (" + m.grade + ")", m.name))); if (D.test) st.append(new Option(D.test.kid, D.test.kid)); st.value = keep; if (PIN && TCL === null) loadTC(); drawTC(); }
   { const mf = $("mfam"), keep = mf.value; mf.textContent = ""; mf.append(new Option("가정을 골라 주세요", "")); (D.families || []).forEach(f => mf.append(new Option(f.name + " (" + f.kids.join(", ") + ")", f.name))); mf.value = keep;
     const ml = $("mlist"); ml.textContent = ""; const ms = (D.fmarks || []).filter(m => m.kind === "식사 당번").sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 8);
     if (ms.length) ml.append(el("div", "stt", "최근에 드린 기록"));
@@ -726,13 +742,22 @@ const kidFams = name => (D.families || []).filter(f => f.kids.includes(name));
 const FMAX = 2;
 const FK = { "가정 필타": ["우리 집 말씀 필타", "typing"], "축복 한 줄": ["우리 집 축복 한 줄", "bless"], "식사 당번": ["우리 집 식사 당번", "meal"] };
 function famDone(fam, kind, from) { return (D.fmarks || []).some(m => m.fam === fam && m.kind === kind && m.date >= (from || D.today)); }
+let TCL = null, TFR = null;
+const nk = n => { const m = D && D.members.find(x => x.name === n); return (m && m.nick) || n; };
+const isT = n => D.members.some(x => x.name === n && x.type === "교사");
+function loadTC() { TCL = []; call("tList", PIN).then(r => { TCL = r; drawTC(); }).catch(() => {}); }
+function drawTC() { const l = $("tclist"); l.textContent = ""; (TCL || []).slice(0, 8).forEach(c => { const d = el("div", "ci"), x = el("button", "", "지우기"); x.type = "button";
+  x.onclick = () => { x.disabled = true; call("tDel", PIN, c.id).then(r => { TCL = r; return reload(); }).catch(() => { x.disabled = false; }); };
+  d.append(el("b", "", c.by + " → " + c.to), el("span", "", c.text), el("small", "", md(c.date)), x); l.append(d); }); }
+function tPanel() { const bp = el("div", "panel"); bp.id = "tIn"; bp.append(el("h2", "", "선생님이 보낸 응원"), el("div", "sub", "나에게만 보이는 글이에요. 응원을 받을 때마다 +" + D.tchxp.cheer + " XP!"));
+  TFR.slice(0, 6).forEach(x => { const c = el("div", "bless"); c.append(el("small", "", md(x.date) + " · " + x.by), x.text); bp.append(c); }); return bp; }
 let FMY = null, TBL = null, SOPEN = ""; const SI = document.getElementById("sinfo");
 const targs = () => [store.get("code"), TME.name, TME.pin];
 function reload() { return call("getData", store.get("code"), PIN).then(d => { D = d; render(); }); }
 function loadMine() {
   if (!TME) return Promise.resolve();
   if (famOf(TME.name)) return call("famTalk", ...targs()).then(r => { FMY = r; drawThanks(); });
-  return Promise.all([call("myThanks", ...targs()), kidFams(TME.name).length ? call("famTalk", ...targs()) : []]).then(r => { TMY = r[0]; TBL = r[1]; drawThanks(); });
+  return Promise.all([call("myThanks", ...targs()), kidFams(TME.name).length ? call("famTalk", ...targs()) : [], isT(TME.name) ? [] : call("tFor", ...targs()).catch(() => [])]).then(r => { TMY = r[0]; TBL = r[1]; TFR = r[2]; drawThanks(); });
 }
 /* 실천 하나(사람·날짜·종류)가 포도알 하나 */
 function acts(ym) {
@@ -897,6 +922,7 @@ function drawThanks() {
     const wd = doneToday("w"); $("wBtn").disabled = wd; $("wBtn").textContent = wd ? "오늘 가정예배 완료 (+" + D.txp.worship + " XP)" : "가정예배 드렸어요";
     const tc = $("tcal"); tc.textContent = "";
     if (!fam) { if (kidFams(TME.name).length) { const bp = kidTalk(); $("twrite").insertBefore(bp, $("twrite").firstChild); }
+      if (TFR && TFR.length) $("twrite").insertBefore(tPanel(), $("twrite").firstChild);
       tc.append(myVine(TME.name), calPanel(TME.name)); }
   }
   document.querySelectorAll("#ttab button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === TTAB ? "true" : "false"));
@@ -965,7 +991,7 @@ function drawCheer() {
       call("cheerSay", ...targs(), t).then(reload).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
     row.append(inp, bt); w.append(row, m); }
   if (!cs.length) l.append(el("div", "sub", "아직 응원이 없어요. 첫 응원을 남겨 볼까요?"));
-  cs.slice(0, 12).forEach(c => { const d = el("div", "ci"); d.append(el("b", "", c.name), el("span", "", c.text), el("small", "", md(c.date)));
+  cs.slice(0, 12).forEach(c => { const d = el("div", "ci"); d.append(el("b", "", nk(c.name)), el("span", "", c.text), el("small", "", md(c.date)));
     if (TME && c.name === TME.name) { const e = el("button", "", "수정"), x = el("button", "", "삭제"); e.type = x.type = "button";
       const send = (t, b) => { b.disabled = true; call("cheerEdit", ...targs(), c.id, t).then(reload).catch(err => { b.disabled = false; b.textContent = String(err).replace(/^Error: /, ""); logoutIfPin(err); }); };
       const edit = () => { const inp = document.createElement("input"), sv = el("button", "", "저장"); inp.type = "text"; inp.maxLength = 50; inp.value = CED.val; inp.oninput = () => { CED.val = inp.value; }; inp.setAttribute("aria-label", "응원 한마디 수정"); inp.style.flex = "1"; inp.style.minWidth = "0"; sv.type = "button";
@@ -1047,7 +1073,7 @@ $("tloginBtn").addEventListener("click", () => {
     $("tpin").value = ""; render(); return loadMine();
   }).catch(e => { m.textContent = e; }).then(() => { b.disabled = false; });
 });
-$("tlogout").addEventListener("click", () => { TME = null; TMY = null; FMY = null; TBL = null; store.set("tme", ""); drawThanks(); });
+$("tlogout").addEventListener("click", () => { TME = null; TMY = null; FMY = null; TBL = null; TFR = null; store.set("tme", ""); drawThanks(); });
 document.querySelectorAll("#ttab button").forEach(b => b.addEventListener("click", () => { TTAB = b.dataset.t; drawThanks(); if (TTAB === "mine" && TME && !TMY) loadMine(); }));
 $("taddBtn").addEventListener("click", () => {
   const text = $("ttext").value.trim(), m = $("taddMsg");
@@ -1071,6 +1097,10 @@ $("fbBtn").addEventListener("click", () => { const text = $("fbtext").value.trim
   if (!text) { m.className = "note bad"; m.textContent = "자녀에게 전할 축복이나 응원을 한 줄 적어 주세요."; return; }
   const fm = famOf(TME.name), to = fm && fm.kids.length > 1 ? $("fbto").value : "";
   famAct("축복 한 줄", text, $("fbBtn"), m, "축복을 보냈어요. " + (to || "자녀") + "에게 +" + D.fxp.bless + " XP를 전했어요!", to).then(ok => { if (ok) $("fbtext").value = ""; drawThanks(); }); });
+$("tcBtn").addEventListener("click", () => { const m = $("tcMsg"), b = $("tcBtn"), to = $("tcto").value, text = $("tctext").value.trim();
+  if (!to) { m.className = "note bad"; m.textContent = "받는 학생을 골라 주세요."; return; } if (!text) { m.className = "note bad"; m.textContent = "응원을 한 줄이라도 적어 주세요."; return; }
+  b.disabled = true; m.className = "note"; m.textContent = "보내는 중…";
+  call("tSay", PIN, $("tcby").value, to, text).then(r => { TCL = r; $("tctext").value = ""; return reload(); }).then(() => { m.className = "note ok"; m.textContent = to + "에게 응원을 보냈어요. +" + D.tchxp.cheer + " XP를 전했어요!"; }).catch(e => { m.className = "note bad"; m.textContent = String(e); }).finally(() => { b.disabled = false; }); });
 $("mBtn").addEventListener("click", () => { const m = $("mMsg"), b = $("mBtn"), f = $("mfam").value; if (!f) { m.className = "note bad"; m.textContent = "가정을 골라 주세요."; return; } b.disabled = true;
   call("giveMeal", PIN, f, true).then(x => { D.fmarks = x; render(); m.className = "note ok"; m.textContent = f + "에 식사 당번 경험치를 드렸습니다."; })
     .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; }); });
