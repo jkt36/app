@@ -237,6 +237,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .bdl{background:#2a2412;border:1px solid #6b5a1e;border-radius:10px;padding:9px 12px;margin-top:10px;color:#ffe9a8;font-size:14.5px}
 .phq{display:flex;gap:12px;align-items:center;margin-top:10px}
 .phq img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid #5b616e}
+.ndot{position:absolute;top:4px;right:calc(50% - 26px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e8392f;color:#fff;font-size:11px;font-weight:700;line-height:17px;text-align:center}
+nav button{position:relative}
+.cnew{background:#2a1512;border:1px solid #e8392f;border-radius:10px;padding:8px 12px;color:#ffd9d4;font-size:14.5px;margin-bottom:8px}
+.cheerl .ci em.ntag{flex:none;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:#e8392f;border-radius:6px;padding:1px 5px}
 </style>
 </head>
 <body>
@@ -1066,8 +1070,20 @@ function drawAdmin() {
 let NBY = "";
 function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
 let CED = null, CRP = null; const CSK = new Map();
+let CNEW = new Set(), LOADT = Date.now();
+/* 새 응원 표시: 이 기기에서 마지막으로 본 글 번호를 기억해 두고, 그 뒤에 올라온 남의 글을 센다 */
+function cheerNew() { const me = TME ? TME.name : "", first = !store.get("cseen"), seen = Number(store.get("cseen") || 0), fresh = []; let mx = seen;
+  (D.cheers || []).forEach(c => [c].concat(c.replies || []).forEach(x => { const id = Number(x.id); if (id > mx) mx = id; if (id > seen && x.name !== me) fresh.push(x.id); }));
+  const home = !document.querySelector('[data-view="home"]').hidden, hb = document.querySelector('#nav [data-go="home"]');
+  if (first) { store.set("cseen", String(mx)); fresh.length = 0; }
+  else if (home) { fresh.forEach(i => CNEW.add(i)); if (mx > seen) store.set("cseen", String(mx)); }
+  const n = home ? 0 : fresh.length; let dot = hb.querySelector(".ndot");
+  if (n) { if (!dot) { dot = el("span", "ndot"); hb.append(dot); } dot.textContent = n > 9 ? "9+" : String(n); hb.setAttribute("aria-label", "홈, 새 응원 " + n + "개"); }
+  else { if (dot) dot.remove(); hb.removeAttribute("aria-label"); } }
 function drawCheer() {
+  cheerNew();
   const w = $("cheerW"), l = $("cheerL"), cs = D.cheers || []; w.textContent = ""; l.textContent = "";
+  if (CNEW.size) l.append(el("div", "cnew", "🔔 새 응원이 " + CNEW.size + "개 올라왔어요!"));
   if (!TME) w.append(el("div", "sub", "말씀 탭에서 내 이름으로 들어오면 응원을 남길 수 있어요."));
   else if ((D.cmarks || []).some(m => m.name === TME.name && m.date === D.today)) w.append(el("div", "cheer", "오늘의 응원을 남겼어요! +" + D.cxp + " XP"));
   else { const row = el("div", "rrow"), inp = document.createElement("input"), bt = el("button", "", "남기기 +" + D.cxp), m = el("div", "note");
@@ -1077,7 +1093,7 @@ function drawCheer() {
       call("cheerSay", ...targs(), t).then(reload).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
     row.append(inp, bt); w.append(row, m); }
   if (!cs.length) l.append(el("div", "sub", "아직 응원이 없어요. 첫 응원을 남겨 볼까요?"));
-  const line = (c, cls) => { const d = el("div", cls); d.append(av(c.name), el("b", "", dn(c.name)), el("span", "", c.text), el("small", "", md(c.date)));
+  const line = (c, cls) => { const d = el("div", cls); d.append(av(c.name), el("b", "", dn(c.name)), el("span", "", c.text)); if (CNEW.has(c.id)) d.append(el("em", "ntag", "NEW")); d.append(el("small", "", md(c.date)));
     if (TME && c.name === TME.name) { const e = el("button", "", "수정"), x = el("button", "", "삭제"); e.type = x.type = "button";
       const send = (t, b) => { b.disabled = true; call("cheerEdit", ...targs(), c.id, t).then(reload).catch(err => { b.disabled = false; b.textContent = String(err).replace(/^Error: /, ""); logoutIfPin(err); }); };
       const edit = () => { const inp = document.createElement("input"), sv = el("button", "", "저장"); inp.type = "text"; inp.maxLength = 50; inp.value = CED.val; inp.oninput = () => { CED.val = inp.value; }; inp.setAttribute("aria-label", "글 수정"); inp.style.flex = "1"; inp.style.minWidth = "0"; sv.type = "button";
@@ -1322,7 +1338,10 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-current", x === b ? "true" : "false"));
   document.querySelectorAll("[data-view]").forEach(v => { v.hidden = v.dataset.view !== b.dataset.go; });
   window.scrollTo(0, 0);
+  if (D && b.dataset.go === "home") drawCheer();
 }));
+/* 앱을 다시 꺼냈을 때 새 글을 받아 온다 (1분에 한 번까지만) */
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && D && store.get("code") && Date.now() - LOADT > 60000) { LOADT = Date.now(); reload().catch(() => {}); } });
 
 /* ───── 미리보기용 예시 데이터 (구글에 올리면 쓰이지 않습니다) ───── */
 
