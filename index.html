@@ -252,6 +252,10 @@ nav button{position:relative}
 .npop>div{max-height:86vh;overflow:auto;text-align:center}
 .npop .pfrow{font-size:14.5px;line-height:1.55}
 .kchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.emo{display:flex;gap:4px;overflow-x:auto;margin:8px 0 0;padding-bottom:2px;scrollbar-width:none}.emo::-webkit-scrollbar{display:none}
+.emo button{flex:none;background:#0f1014;border:1px solid #3a3f4a;border-radius:10px;width:38px;height:36px;font-size:19px;line-height:1;padding:0;cursor:pointer}
+.emo button:active{background:#6b4aa0}
+.emo.cr{margin:0 0 6px 18px}
 .kchips button{background:#0f1014;border:1px solid #3a3f4a;color:#cfd3dc;border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer}
 .kchips button[aria-pressed="true"]{background:#6b4aa0;border-color:#b58cff;color:#fff;font-weight:700}
 .cheerl .ci em.ktag{flex:none;font-style:normal;font-size:11px;color:#d3b4ff;background:#231a33;border-radius:6px;padding:1px 6px;white-space:nowrap}
@@ -1092,6 +1096,14 @@ let NBY = "";
 function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
 let CED = null, CRP = null; const CSK = new Map();
 /* 새 알림장이 있으면 이 기기에서 한 번만 창으로 알려 준다 */
+/* 글 칸 위의 이모티콘 줄: 누르면 커서 자리에 들어감 */
+const EMO = ["😊", "😂", "🥰", "👍", "👏", "🙏", "💪", "🔥", "❤️", "🎉", "✨", "😭", "🤣", "😎", "🍀", "⛄"];
+function emoBar(inp, st, cls) { const d = el("div", "emo" + (cls ? " " + cls : "")); d.setAttribute("role", "group"); d.setAttribute("aria-label", "이모티콘 넣기");
+  EMO.forEach(e => { const b = el("button", "", e); b.type = "button"; b.setAttribute("aria-label", e + " 넣기");
+    b.onmousedown = ev => ev.preventDefault();
+    b.onclick = () => { const v = inp.value, a = inp.selectionStart == null ? v.length : inp.selectionStart, z = inp.selectionEnd == null ? v.length : inp.selectionEnd; if (v.length - (z - a) + e.length > (inp.maxLength > 0 ? inp.maxLength : 50)) return;
+      inp.value = v.slice(0, a) + e + v.slice(z); st.val = inp.value; const pos = a + e.length; try { inp.setSelectionRange(pos, pos); } catch (x) {} }; d.append(b); });
+  return d; }
 function noticePop() { const ns = (D.notices || []).filter(n => n && n.text); if (!ns.length || document.querySelector(".lvup")) return;
   const key = n => (n.by || "") + "|" + n.date + "|" + n.text.length + "|" + n.text.slice(0, 24); let seen = []; try { seen = JSON.parse(store.get("nseen") || "[]") || []; } catch (e) { seen = []; }
   const fresh = ns.filter(n => seen.indexOf(key(n)) < 0); if (!fresh.length) return;
@@ -1167,7 +1179,7 @@ function drawCheer() {
     bt.onclick = () => { const t = inp.value.trim(); if (!t && !CDR.photo) { m.className = "note bad"; m.textContent = "한 줄이라도 적어 주세요."; return; }
       bt.disabled = true; m.className = "note"; m.textContent = CDR.photo ? "사진을 올리는 중… 조금만 기다려 주세요." : "남기는 중…";
       call("cheerSay", ...targs(), t, "", CDR.kind, CDR.photo || "").then(() => { CDR = { kind: CDR.kind, val: "", photo: "" }; return reload(); }).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
-    row.append(inp, bt); w.append(chips, row);
+    row.append(inp, bt); const eb = emoBar(inp, CDR); eb.style.margin = "0"; w.append(chips, eb, row);
     if (D.cphoto && !myToday.some(c => c.ph)) { const pr = el("div", "cphrow"), lb = el("label", "hb", CDR.photo ? "📷 사진 바꾸기" : "📷 사진 붙이기 (하루 1장)"), fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*"; fi.hidden = true; lb.style.cursor = "pointer"; lb.append(fi);
       fi.onchange = () => { const f = fi.files[0]; if (!f) return; shrink(f, 960, 0.72, 600000).then(d => { CDR.photo = d; drawCheer(); }).catch(() => { m.className = "note bad"; m.textContent = "이 사진은 열 수 없어요. 다른 사진을 골라 주세요."; }); };
       pr.append(lb); if (CDR.photo) { const im = new Image(), x = el("button", "rbtn", "사진 빼기"); im.src = CDR.photo; im.alt = "붙일 사진 미리 보기"; x.type = "button"; x.onclick = () => { CDR.photo = ""; drawCheer(); }; pr.append(im, x); }
@@ -1193,7 +1205,7 @@ function drawCheer() {
         if (st.d) { const tg = el("div", "rbtn", "추천 답글이에요. 고쳐도 되고, 입력을 누르면 올라가요."); tg.style.textDecoration = "none"; wr.append(tg); }
         if (!st.d) inp.type = "text"; inp.maxLength = 50; inp.placeholder = "답글을 적어 보세요"; inp.value = st.val; inp.oninput = () => { st.val = inp.value; }; inp.setAttribute("aria-label", "답글"); bt.type = "button";
         bt.onclick = () => { const t = inp.value.trim(); if (!t) return; bt.disabled = true; call("cheerSay", ...targs(), t, c.id).then(() => { if (CRP === st) CRP = null; return reload(); }).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
-        row.append(inp, bt); wr.append(row, m); return inp; };
+        row.append(inp, bt); wr.append(emoBar(inp, st, "cr"), row, m); return inp; };
       if (dft) open(CSK.get(c.id)); else if (CRP && CRP.id === c.id) open(CRP); else { const rb = el("button", "rbtn", "답글 달기"); rb.type = "button"; rb.onclick = () => { CRP = { id: c.id, val: "" }; rb.remove(); open(CRP).focus(); }; wr.append(rb); } }
     l.append(wr); });
 }
@@ -1427,7 +1439,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && b.dataset.go === "home") drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798457989";
+const BUILD = "1798462586";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
