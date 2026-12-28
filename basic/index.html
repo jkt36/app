@@ -1109,6 +1109,8 @@ function giftPop() { const me = TME ? TME.name : store.get("me"); if (!me || !D.
   const o = el("div", "lvup npop"), c = el("div"); o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "선물 도착");
   c.append(el("div", "em", "🎁"), el("div", "ti", "선물이 도착했어요!"));
   fresh.forEach(b => { const r = el("div", "pfrow"); r.append(el("small", "", md(b.date) + " · 선생님이 보낸 선물"), el("div", "", b.what + "  +" + b.pts + " 경험치")); c.append(r); });
+  if (fresh.some(b => b.what.indexOf("프로필") >= 0)) { const q = pf(me), miss = [["별명", q.nick], ["아이콘", q.icon], ["사진", q.pv || q.pend], ["한 줄 소개", q.intro], ["이번 주 한마디", q.mood], ["좋아하는 말씀·좌우명", q.motto], ["생일", q.bday]].filter(x => !x[1]).map(x => x[0]);
+    const r = el("div", "pfrow"); r.style.whiteSpace = "pre-wrap"; r.append(el("small", "", "선생님의 한마디"), el("div", "", "프로필을 꾸며 줘서 고마워! 약속한 경험치 10을 선물로 넣었어 🎁" + (miss.length ? "\n아직 비어 있는 " + miss.join(", ") + "도 [내 정보]에서 마저 채워 주면 더 멋진 프로필이 될 거야 😊" : "\n프로필을 끝까지 다 채웠구나, 최고야! 👍"))); c.append(r); }
   c.append(el("div", "sub", "내 정보 탭의 경험치 내역에서도 볼 수 있어요."));
   const ok = el("button", "btn", "고맙습니다!"); ok.type = "button";
   ok.onclick = () => { store.set(sk, JSON.stringify(seen.concat(fresh.map(key)).slice(-40))); o.remove(); render(); };
@@ -1425,7 +1427,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && b.dataset.go === "home") drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798457719";
+const BUILD = "1798457989";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
