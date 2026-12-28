@@ -743,7 +743,7 @@ function render() {
 
   $("tmsg").hidden = !!PIN;
   drawCheer(); drawBday(); loadPhotos(); if (PIN) loadPend();
-  noticePop();
+  noticePop(); giftPop();
   { const ns = D.notices || (D.notice ? [D.notice] : []), bl = $("boardL"); $("board").hidden = !ns.length; bl.textContent = "";
     ns.forEach(n => { const w = el("div", "bn"); w.append(el("div", "bt", n.text), el("div", "bd", md(n.date) + (n.by ? " · " + n.by : ""))); bl.append(w); }); }
   { const nb = $("nby"), k = store.get("nby"); if (k && !NBY) nb.value = k; fillNotice(false); }
@@ -1101,6 +1101,18 @@ function noticePop() { const ns = (D.notices || []).filter(n => n && n.text); if
   const ok = el("button", "btn", "확인했어요"); ok.type = "button";
   ok.onclick = () => { store.set("nseen", JSON.stringify(seen.concat(fresh.map(key)).slice(-30))); o.remove(); render(); };
   c.append(ok); o.append(c); document.body.append(o); ok.focus(); }
+/* 선생님이 준 선물(보너스 경험치)이 새로 있으면 앱에 들어올 때 한 번 알려 줌 */
+function giftPop() { const me = TME ? TME.name : store.get("me"); if (!me || !D.bonus || document.querySelector(".lvup")) return;
+  const key = b => b.date + "|" + b.what + "|" + b.pts, sk = "bseen:" + me; let seen = []; try { seen = JSON.parse(store.get(sk) || "[]") || []; } catch (e) { seen = []; }
+  const lim = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+  const fresh = D.bonus.filter(b => b.name === me && b.pts > 0 && b.date >= lim && seen.indexOf(key(b)) < 0); if (!fresh.length) return;
+  const o = el("div", "lvup npop"), c = el("div"); o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "선물 도착");
+  c.append(el("div", "em", "🎁"), el("div", "ti", "선물이 도착했어요!"));
+  fresh.forEach(b => { const r = el("div", "pfrow"); r.append(el("small", "", md(b.date) + " · 선생님이 보낸 선물"), el("div", "", b.what + "  +" + b.pts + " 경험치")); c.append(r); });
+  c.append(el("div", "sub", "내 정보 탭의 경험치 내역에서도 볼 수 있어요."));
+  const ok = el("button", "btn", "고맙습니다!"); ok.type = "button";
+  ok.onclick = () => { store.set(sk, JSON.stringify(seen.concat(fresh.map(key)).slice(-40))); o.remove(); render(); };
+  c.append(ok); o.append(c); document.body.append(o); ok.focus(); }
 /* 이름이나 프로필 동그라미를 누르면 뜨는 프로필 창 */
 function showPf(n) { const m = D.members.find(x => x.name === n); if (!m) return; const p = pf(n), tch = m.type === "교사", o = el("div", "lvup pfpop"), c = el("div"); o.setAttribute("role", "dialog"); o.setAttribute("aria-label", n + "의 프로필");
   const a = av(n, true); a.style.alignSelf = "center"; a.classList.add("huge"); a.setAttribute("role", "button"); a.tabIndex = 0; a.setAttribute("aria-label", "프로필 사진 크게 보기"); a.style.cursor = "zoom-in";
@@ -1413,7 +1425,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && b.dataset.go === "home") drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798386454";
+const BUILD = "1798457719";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
