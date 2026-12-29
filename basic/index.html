@@ -269,6 +269,11 @@ nav button{position:relative}
 .cheerl .ci em.ktag{flex:none;font-style:normal;font-size:11px;color:#d3b4ff;background:#231a33;border-radius:6px;padding:1px 6px;white-space:nowrap}
 .cphrow{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .cphrow img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #3a3f4a}
+/* 한마디 글: 첫 줄에 이름·종류·날짜, 본문은 아래 줄 전체 너비로 */
+#cheerL .ci{flex-wrap:wrap;row-gap:6px}
+#cheerL .ci>span:not(.av){order:10;flex:1 1 100%;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+#cheerL .ci>small{margin-left:auto}
+#cheerL .ci>textarea,#cheerL .ci>input{order:11;flex:1 1 100%}
 .cph{margin:6px 0 2px 46px}
 .cph img{display:block;max-width:min(260px,100%);max-height:260px;border-radius:12px;border:1px solid #3a3f4a;cursor:zoom-in}
 .cph.full{margin-left:0}.cph.full img{max-width:100%;max-height:none;cursor:zoom-out}
@@ -1500,7 +1505,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && b.dataset.go === "home") drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798547189";
+const BUILD = "1798547446";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
