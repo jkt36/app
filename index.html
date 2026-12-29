@@ -261,6 +261,16 @@ nav button{position:relative}
 .rsvsum{font-size:13.5px;color:#cfd3dc}
 .rsvwho{display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.6;border-top:1px dashed var(--line);padding-top:10px}.rsvwho small{color:#9fe3c0;font-weight:700}.rsvwho span{cursor:pointer}
 .cmore{align-self:center;margin-top:4px}
+[data-view="thanks"][data-seg="j"] [data-s]:not([data-s="j"]),[data-view="thanks"][data-seg="f"] [data-s]:not([data-s="f"]),[data-view="thanks"][data-seg="c"] [data-s]:not([data-s="c"]){display:none!important}
+#cseg button,#pseg button{font-size:13.5px;padding:10px 2px}
+#cseg button .ndot{position:static;display:inline-block;margin-left:4px}
+.letter{background:#fff8e6;color:#3a2f1c;border-radius:8px;padding:12px 14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;background-image:repeating-linear-gradient(transparent,transparent 27px,#ead9b0 28px);box-shadow:0 2px 0 #c9b98f}
+.letter small{display:block;color:#8a7850;font-size:12px;margin-bottom:2px}
+.letter.unread{outline:2px solid #ffd35c}
+.ncard{display:flex;flex-direction:column;gap:6px}
+.nrow{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0f1014;overflow-wrap:anywhere}
+.nrow small{flex:none;color:#8d93a0;font-size:11.5px}.nrow div{flex:1;min-width:0}.nrow button{flex:none;border:0;background:none;color:#8d93a0;font:inherit;font-size:12px;text-decoration:underline;padding:0}
+.nrow.hid{opacity:.5}
 .rsvt b{color:#ffd76a}.rsvt .nm{line-height:1.9}
 .emo{display:flex;gap:4px;overflow-x:auto;margin:8px 0 0;padding-bottom:2px;scrollbar-width:none}.emo::-webkit-scrollbar{display:none}
 .emo button{flex:none;background:#0f1014;border:1px solid #3a3f4a;border-radius:10px;width:38px;height:36px;font-size:19px;line-height:1;padding:0;cursor:pointer}
@@ -302,7 +312,7 @@ nav button{position:relative}
       <div class="board" id="board" hidden><h2>📌 학생반 알림장</h2><div id="boardL" style="display:flex;flex-direction:column;gap:14px"></div></div>
       <div class="panel" id="rsvpP" hidden></div>
       <div id="plan" style="display:flex;flex-direction:column;gap:18px"></div>
-      <div class="panel" id="cheerP">
+      <div class="panel" id="cheerP" data-s="c">
         <h2>📣 학생반 한마디</h2><div class="sub">응원, 출첵, 인사, 감사! 학생반 모두와 가볍게 한마디 나눠요.</div>
         <div id="bdayL" class="bdl" hidden></div>
         <div id="cheerW"></div><div id="cheerL" class="cheerl"></div>
@@ -346,7 +356,7 @@ nav button{position:relative}
           <button class="btn gp" id="pfBtn" type="button" style="margin-top:8px">프로필 저장</button>
           <div class="note" id="pfMsg"></div>
         </details>
-      <div class="panel" id="pfHint" hidden><b>🎨 내 프로필 꾸미기</b><div class="sub" style="margin-top:6px">말씀 탭에서 이름과 비밀번호로 들어오면 여기서 별명, 아이콘, 사진, 생일을 꾸밀 수 있어요.</div><button class="btn gp" id="pfHintB" type="button" style="margin-top:10px">말씀 탭으로 가기</button></div>
+      <div class="panel" id="pfHint" hidden><b>🎨 내 프로필 꾸미기</b><div class="sub" style="margin-top:6px">소통 탭에서 이름과 비밀번호로 들어오면 여기서 별명, 아이콘, 사진, 생일을 꾸밀 수 있어요.</div><button class="btn gp" id="pfHintB" type="button" style="margin-top:10px">소통 탭으로 가기</button></div>
       <div id="meBox" style="display:flex;flex-direction:column;gap:18px"></div>
       <div class="panel"><details class="how" open><summary>경험치는 이렇게 쌓여요</summary><div id="howxp2"></div></details></div>
     </section>
@@ -355,9 +365,14 @@ nav button{position:relative}
     <!-- 감사 · 말씀 · 예배 -->
     <section data-view="thanks" class="grape" hidden style="display:flex;flex-direction:column;gap:18px">
       <div class="hero">
-        <div class="k" id="heroK">오늘도, 감사</div>
-        <div class="qq" id="heroQ">감사 한 줄, 말씀 필타, 가정예배</div>
-        <div class="sub" style="color:#e5d4ff">실천할 때마다 경험치가 쌓이고 레벨이 올라가요.</div>
+        <div class="k" id="heroK">오늘도, 소통</div>
+        <div class="qq" id="heroQ">예수님과, 가족과, 학생반과</div>
+        <div class="sub" style="color:#e5d4ff">마음을 나눌 때마다 경험치가 쌓이고 레벨이 올라가요.</div>
+      </div>
+      <div class="seg" id="cseg" role="group" aria-label="소통 나누기">
+        <button type="button" data-g="j" aria-pressed="true">✝️ 예수님과</button>
+        <button type="button" data-g="f" aria-pressed="false">🏠 가족과</button>
+        <button type="button" data-g="c" aria-pressed="false">💌 학생반과</button>
       </div>
       <div class="panel" id="tlogin">
         <h2>내 이름으로 열기</h2>
@@ -368,14 +383,14 @@ nav button{position:relative}
         <div class="note bad" id="tloginMsg"></div>
       </div>
       <div id="twrite" hidden style="display:flex;flex-direction:column;gap:18px">
-        <div class="panel gn">
+        <div class="panel gn" data-s="j">
           <h2 id="twho">감사 한 줄</h2>
           <textarea id="ttext" maxlength="500" placeholder="오늘 감사했던 일을 자유롭게 적어 보세요." aria-label="감사 내용"></textarea>
           <button class="btn gp" id="taddBtn" type="button">감사 기록하기</button>
           <div class="note" id="taddMsg"></div>
         </div>
-        <div class="panel" id="fhead" hidden></div>
-        <div class="panel">
+        <div class="panel" id="fhead" data-s="f" hidden></div>
+        <div class="panel" data-s="j">
           <h2 id="vh">이번 주 말씀 필타</h2>
           <div class="vbox" id="vbox"></div>
           <div id="vform" style="display:flex;flex-direction:column;gap:12px">
@@ -387,37 +402,40 @@ nav button{position:relative}
           <div class="note" id="vMsg"></div>
           <div id="vnoteW" hidden style="display:flex;flex-direction:column;gap:6px"><div class="stt" style="color:#d3b4ff;font-weight:700;font-size:13px">말씀의 의미 (읽기만 해요)</div><div class="vnote" id="vnote"></div></div>
         </div>
-        <div class="panel" id="fbless" hidden>
+        <div class="panel" id="fbless" data-s="f" hidden>
           <h2>자녀에게 축복·응원 한 줄</h2>
-          <div class="sub">하루에 한 번, 자녀에게만 보이는 글을 보낼 수 있어요. 자녀가 말씀 탭을 열면 맨 위에 보입니다. 자녀가 둘 이상이면 받는 자녀를 고를 수 있고, 경험치는 글을 받은 자녀에게 쌓여요.</div>
+          <div class="sub">하루에 한 번, 자녀에게만 보이는 글을 보낼 수 있어요. 자녀가 소통 탭을 열면 맨 위에 보입니다. 자녀가 둘 이상이면 받는 자녀를 고를 수 있고, 경험치는 글을 받은 자녀에게 쌓여요.</div>
           <select id="fbto" aria-label="받는 자녀" hidden></select>
           <textarea id="fbtext" maxlength="300" placeholder="예) 오늘도 네가 있어서 감사해. 하나님이 너와 함께하셔!" aria-label="축복·응원 한 줄"></textarea>
           <button class="btn gp" id="fbBtn" type="button">축복 보내기</button>
           <div class="note" id="fbMsg"></div>
           <div id="fblist" style="display:flex;flex-direction:column;gap:8px"></div>
         </div>
-        <div class="panel" id="fwor" hidden>
+        <div class="panel" id="fwor" data-s="j" hidden>
           <h2>가정예배</h2>
           <div class="cheer" style="font-size:16px">오늘, 실제로 가정예배를 드려 주세요.</div>
           <div class="kv"><span>①</span><div>가족이 한자리에 모입니다. 짧아도 괜찮아요.</div><span>②</span><div>기도력 또는 성경 말씀을 함께 낭독합니다.</div><span>③</span><div>가족이 함께 기도하고 마칩니다.</div></div>
           <div class="note ok" id="fworN"></div>
         </div>
-        <div class="panel" id="fmeal" hidden>
+        <div class="panel" id="fmeal" data-s="f" hidden>
           <h2>학생반 식사 당번</h2>
           <div>식사 당번으로 섬겨 주시면, 학생반 교사가 확인한 뒤 자녀에게 경험치를 드립니다. 따로 누르실 것은 없어요.</div>
           <div id="fmlist" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
-        <div class="panel" id="wpanel">
+        <div class="panel" id="wpanel" data-s="j">
           <h2>가정예배</h2>
           <div>기도력 혹은 성경절을 낭독하고 기도했나요?</div>
           <button class="btn gp" id="wBtn" type="button">가정예배 드렸어요</button>
           <div class="note" id="wMsg"></div>
         </div>
-        <div id="tcal" style="display:flex;flex-direction:column;gap:18px"></div>
+        <div id="tcal" data-s="j" style="display:flex;flex-direction:column;gap:18px"></div>
         <div class="sub" id="pfGo" style="text-align:center"><a href="#" id="pfGoA" style="color:#d3b4ff">🎨 프로필 꾸미기는 아래 "내 정보" 탭에서 해요</a></div>
         <button class="hb x" id="tlogout" type="button" style="align-self:flex-start">다른 이름으로 바꾸기</button>
       </div>
-      <div class="panel gn">
+      <div class="panel" id="fnone" data-s="f" hidden><b>🏠 가족과 나누는 소통</b><div class="sub" style="margin-top:6px">부모님이 가정 이름(○○이네)으로 들어와 축복·응원 글을 보내면 여기에 보여요. 위에서 내 이름으로 들어오면 가족에게 응원을 보내고 답글도 쓸 수 있어요.</div></div>
+      <div id="cslot" data-s="c" style="display:flex;flex-direction:column;gap:18px"></div>
+      <div class="panel" id="noteP" data-s="c"></div>
+      <div class="panel gn" data-s="j">
         <div class="seg" id="ttab">
           <button type="button" data-t="lounge" aria-pressed="true">감사라운지</button>
           <button type="button" data-t="mine" aria-pressed="false">내 감사</button>
@@ -426,7 +444,8 @@ nav button{position:relative}
       </div>
     </section>
 
-    <!-- 구성원 -->
+    <!-- 학생반: 구성원과 발자취 -->
+    <section data-view="cls" hidden><div class="seg" id="pseg" role="group" aria-label="학생반 나누기"><button type="button" data-g="people" aria-pressed="true">👥 구성원</button><button type="button" data-g="steps" aria-pressed="false">👣 발자취</button></div></section>
     <section data-view="people" hidden style="display:flex;flex-direction:column;gap:18px">
       <div class="panel"><h2>교문리 학생반 구성원</h2><div class="stats" id="pcount"></div><div class="legend" id="pgrade"></div></div>
       <div class="panel"><h2>선생님</h2><div class="people" id="staff"></div></div>
@@ -513,13 +532,19 @@ nav button{position:relative}
           <div id="rsvpT" style="display:flex;flex-direction:column;gap:10px"></div>
         </div>
         <div class="panel">
+          <h2>소통쪽지 살펴보기</h2>
+          <div class="sub">학생반 구성원끼리 주고받은 쪽지입니다. 학생에게도 "선생님도 볼 수 있어요"라고 알려 두었습니다. 알맞지 않은 쪽지는 숨기면 받는 사람과 보낸 사람 모두에게서 사라집니다.</div>
+          <button class="hb" id="ntLoad" type="button" style="align-self:flex-start">쪽지 불러오기</button>
+          <div id="noteT" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+        <div class="panel">
           <h2>프로필 사진 확인</h2>
           <div class="sub">학생이 올린 프로필 사진은 여기서 승인해야 다른 사람에게 보입니다. 알맞지 않은 사진은 돌려보내 주세요.</div>
           <div id="phlist"></div>
         </div>
         <div class="panel">
           <h2>학생에게 응원 보내기</h2>
-          <div class="sub">한 학생에게만 보이는 응원 글이에요. 받은 학생은 말씀 탭 맨 위에서 읽고, 경험치가 쌓입니다. 선생님 한 분이 한 학생에게 하루 한 번 보낼 수 있어요.</div>
+          <div class="sub">한 학생에게만 보이는 응원 글이에요. 받은 학생은 소통 탭 맨 위에서 읽고, 경험치가 쌓입니다. 선생님 한 분이 한 학생에게 하루 한 번 보낼 수 있어요.</div>
           <select id="tcby" aria-label="글쓴이"><option value="명서P">글쓴이: 명서P</option><option value="정관T">글쓴이: 정관T</option><option value="상경T">글쓴이: 상경T</option><option value="엄정숙A">글쓴이: 엄정숙A</option></select>
           <select id="tcto" aria-label="받는 학생"></select>
           <textarea id="tctext" maxlength="300" placeholder="예) 오늘 찬양할 때 네 목소리가 참 좋았어. 와 줘서 고마워!" aria-label="응원 글" style="min-height:90px"></textarea>
@@ -537,7 +562,7 @@ nav button{position:relative}
         </div>
         <div class="panel">
           <h2>체험 계정으로 미리 해 보기</h2>
-          <div class="sub">교사 화면이 열린 이 기기에서만 말씀 탭 이름 목록 맨 아래에 "체험 학생"과 "체험이네"가 보입니다. 체험 학생으로 필타와 가정예배를, 체험이네로 학부모 필타와 축복 한 줄을 실제처럼 해 볼 수 있어요. 처음 넣는 번호가 비밀번호가 됩니다. 체험 기록은 학생과 학부모에게 보이지 않고 학생반 포도송이에도 더해지지 않습니다.</div>
+          <div class="sub">교사 화면이 열린 이 기기에서만 소통 탭 이름 목록 맨 아래에 "체험 학생"과 "체험이네"가 보입니다. 체험 학생으로 필타와 가정예배를, 체험이네로 학부모 필타와 축복 한 줄을 실제처럼 해 볼 수 있어요. 처음 넣는 번호가 비밀번호가 됩니다. 체험 기록은 학생과 학부모에게 보이지 않고 학생반 포도송이에도 더해지지 않습니다.</div>
           <button class="btn" id="ctBtn" type="button">체험 기록 모두 지우기</button>
           <div class="note" id="ctMsg"></div>
         </div>
@@ -570,10 +595,9 @@ nav button{position:relative}
 
 <nav id="nav" hidden><div>
   <button type="button" data-go="home" aria-current="true">홈</button>
-  <button type="button" data-go="thanks" id="navT">감사</button>
-  <button type="button" data-go="people">구성원</button>
+  <button type="button" data-go="thanks" id="navT">소통</button>
+  <button type="button" data-go="people">학생반</button>
   <button type="button" data-go="me">내 정보</button>
-  <button type="button" data-go="steps">발자취</button>
   <button type="button" data-go="check">교사</button>
 </div></nav>
 
@@ -596,7 +620,7 @@ function call(fn, ...args) {
 const BASIC = document.documentElement.hasAttribute("data-basic"), NOTES = true, TMAX = 3;
 const KLIST = BASIC ? [["t", "kt"], ["w", "kw"]] : [["n", "kn"], ["t", "kt"], ["w", "kw"]];
 let D = null, PIN = "";
-if (BASIC) document.addEventListener("DOMContentLoaded", () => { $("navT").textContent = "말씀"; $("heroK").textContent = "오늘도, 말씀"; $("heroQ").textContent = "말씀 필타와 가정예배"; });
+
 
 function openTeacher(v) { PIN = v; store.set("tk", v); $("pinBox").hidden = true; $("checkBox").hidden = false; render(); reload().then(loadMine).catch(() => {}); }
 function closeTeacher() { PIN = ""; TCL = null; store.set("tk", ""); $("pinBox").hidden = false; $("checkBox").hidden = true; $("pin").value = ""; render(); reload().catch(() => {}); }
@@ -769,7 +793,7 @@ function render() {
   });
 
   $("tmsg").hidden = !!PIN;
-  drawRsvp(); drawRsvpT();
+  drawRsvp(); drawRsvpT(); drawNoteT(); placeCheer();
   drawCheer(); drawBday(); loadPhotos(); if (PIN) loadPend();
   noticePop(); giftPop();
   { const ns = D.notices || (D.notice ? [D.notice] : []), bl = $("boardL"); $("board").hidden = !ns.length; bl.textContent = "";
@@ -1060,8 +1084,8 @@ function drawThanks() {
       vc.append(dots, fam ? (td ? "오늘 우리 집 필타 " + FMAX + "번 완료! 오늘 자녀에게 +" + (FMAX * D.fxp.typing) + " XP를 전했어요. 내일 또 만나요 ^^" : tn ? tn + "번째 필타 완료! 자녀에게 +" + D.fxp.typing + " XP를 전했어요. 앞으로 " + (FMAX - tn) + "번 더 할 수 있어요 ^^" : "오늘 " + FMAX + "번까지 할 수 있어요. 자녀를 위해 말씀을 새겨 볼까요?") : tn === 0 ? "오늘 " + TMAX + "번까지 할 수 있어요. 첫 번째 필타를 시작해 볼까요?" : td ? "오늘 " + TMAX + "번을 모두 채웠어요! 오늘 필타로 +" + (TMAX * D.txp.typing) + " XP. 말씀이 마음에 새겨졌어요. 내일 또 만나요 ^^" : TMAX - tn === 1 ? tn + "번째 필타 완료! +" + D.txp.typing + " XP 쌓였어요. 마지막 한 번 남았어요. 힘내요 ^^" : tn + "번째 필타 완료! +" + D.txp.typing + " XP 쌓였어요. 앞으로 " + (TMAX - tn) + "번 더 할 수 있어요 ^^"); }
     const wd = doneToday("w"); $("wBtn").disabled = wd; $("wBtn").textContent = wd ? "오늘 가정예배 완료 (+" + D.txp.worship + " XP)" : "가정예배 드렸어요";
     const tc = $("tcal"); tc.textContent = "";
-    if (!fam) { if (kidFams(TME.name).length) { const bp = kidTalk(); $("twrite").insertBefore(bp, $("twrite").firstChild); }
-      if (TFR && TFR.length && !isT(TME.name)) $("twrite").insertBefore(tPanel(), $("twrite").firstChild);
+    if (!fam) { if (kidFams(TME.name).length) { const bp = kidTalk(); bp.dataset.s = "f"; $("twrite").insertBefore(bp, $("twrite").firstChild); }
+      if (TFR && TFR.length && !isT(TME.name)) { const tp = tPanel(); tp.dataset.s = "c"; $("twrite").insertBefore(tp, $("twrite").firstChild); }
       tc.append(myVine(TME.name), calPanel(TME.name)); }
   }
   document.querySelectorAll("#ttab button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === TTAB ? "true" : "false"));
@@ -1162,6 +1186,64 @@ function drawRsvpT() { const T = $("rsvpT"), R = D.rsvp; if (!T) return; T.textC
   const line = (t, a) => { const d = el("div", "nm"); d.append(el("small", "", t + " (" + a.length + ") "), document.createTextNode(a.length ? a.join(", ") : "없음")); T.append(d); };
   line("🙆 가요", names("가요").map(x => x.name + (x.meal ? "" : "(저녁×)"))); line("🏃 늦게 가요", names("늦게 가요").map(x => x.name + (x.meal ? "" : "(저녁×)"))); line("🙏 못 가요", names("못 가요").map(x => x.name)); line("❔ 아직 답하지 않음", none);
   T.append(el("div", "sub", "저녁은 답한 인원보다 2~3명분 여유 있게 준비하면 좋아요. 마감 뒤에 바꿀 일이 생기면 홈 화면의 참석 칸에서 \"다른 이름으로 응답하기\"로 선생님이 대신 고칠 수 있어요. 마감 요일과 시각은 데이터 시트 '설정' 탭의 참석마감요일·참석마감시각에서 바꿉니다.")); }
+/* ───── 소통 탭 나누기(예수님과·가족과·학생반과), 학생반 탭 나누기(구성원·발자취) ───── */
+let CSEG = "j", PSEG = "people";
+const curGo = () => { const c = document.querySelector('#nav button[aria-current="true"]'); return c ? c.dataset.go : "home"; };
+function placeCheer() { const p = $("cheerP"), inT = curGo() === "thanks"; if (inT) { if (p.parentNode !== $("cslot")) $("cslot").append(p); } else { const h = document.querySelector('[data-view="home"]'); if (p.parentNode !== h) $("plan").after(p); } }
+function segFix() { const v = document.querySelector('[data-view="thanks"]'); v.dataset.seg = CSEG; $("cseg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.g === CSEG));
+  $("fnone").hidden = !$("twrite").hidden && [...document.querySelectorAll('#twrite [data-s="f"]')].some(x => !x.hidden); }
+function setSeg(g) { CSEG = g; segFix(); if (D) { drawCheer(); drawNotes(); } }
+$("cseg").querySelectorAll("button").forEach(x => x.addEventListener("click", () => setSeg(x.dataset.g)));
+$("pseg").querySelectorAll("button").forEach(x => x.addEventListener("click", () => { PSEG = x.dataset.g; $("pseg").querySelectorAll("button").forEach(y => y.setAttribute("aria-pressed", y === x)); document.querySelectorAll('[data-view="people"],[data-view="steps"]').forEach(v => { v.hidden = v.dataset.view !== PSEG; }); }));
+function goTalk(g) { CSEG = g || "c"; document.querySelector('#nav [data-go="thanks"]').click(); segFix(); drawNotes(); }
+/* ───── 소통쪽지 ───── */
+let NT = null, NTW = "", NTD = { to: "", val: "" }, NTA = null, NPOP = new Set();
+let NTT = 0;
+function loadNotes(force) { if (!TME || famOf(TME.name)) { NT = null; NTW = ""; return Promise.resolve(); } const who = TME.name; if (!force && NTW === who && Date.now() - NTT < 60000) return Promise.resolve(); NTT = Date.now(); return call("noteList", ...targs()).then(r => { if (!TME || TME.name !== who) return; NT = r; NTW = who; drawNotes(); notePop(); }).catch(() => {}); }
+function noteDot() { const b = document.querySelector('#cseg [data-g="c"]'), nb = document.querySelector('#nav [data-go="thanks"]'), n = NT && TME && NTW === TME.name ? NT.inbox.filter(x => !x.read).length : 0;
+  [b, nb].forEach(x => { let d = x.querySelector(".ndot.nn"); if (!n) { if (d) d.remove(); return; } if (!d) { d = el("span", "ndot nn"); x.append(d); } d.textContent = n; d.setAttribute("aria-label", "새 쪽지 " + n + "통"); }); }
+function letter(x, who) { const d = el("div", "letter" + (x.read === false && who === "from" ? " unread" : "")); d.append(el("small", "", md(x.date) + " · " + (who === "from" ? dn(x.from) + "가 보낸 쪽지" : dn(x.to) + "에게 보낸 쪽지" + (x.read ? " · 읽음 ✓" : " · 아직 안 읽음"))), document.createTextNode(x.text)); return d; }
+function drawNotes() { const P = $("noteP"); if (!P || !D) return; P.textContent = ""; noteDot();
+  P.append(el("h2", "", "💌 소통쪽지"));
+  if (!TME) { P.append(el("div", "sub", "위에서 내 이름으로 들어오면 학생반 친구와 선생님에게 쪽지를 보낼 수 있어요. 쪽지가 오면 앱을 열 때 편지로 알려 줘요.")); return; }
+  if (famOf(TME.name)) { P.append(el("div", "sub", "소통쪽지는 학생과 선생님이 주고받아요. 가정에서는 \"가족과\"에서 자녀에게 축복·응원을 보내 주세요.")); return; }
+  if (NTW !== TME.name) { P.append(el("div", "sub", "쪽지를 불러오는 중…")); if (Date.now() - NTT > 5000) loadNotes(true); return; }
+  P.append(el("div", "sub", "친구나 선생님에게 고마움, 응원, 안부를 전해요. 받는 사람만 볼 수 있고, 선생님도 쪽지를 살펴볼 수 있어요. 고운 말로 마음을 전해요 :)"));
+  const sel = document.createElement("select"), ta = document.createElement("textarea"), bt = el("button", "btn gp", "쪽지 보내기"), m = el("div", "note"), left = NT.max - NT.today; sel.setAttribute("aria-label", "받는 사람"); bt.type = "button";
+  sel.append(new Option("받는 사람을 골라 주세요", "")); const tk = D.test && TME.name === D.test.kid;
+  if (!tk) { [...new Set(students().map(x => x.grade))].forEach(g => { const og = document.createElement("optgroup"); og.label = g; students().filter(x => x.grade === g && x.name !== TME.name).forEach(x => og.append(new Option(dn(x.name), x.name))); if (og.children.length) sel.append(og); });
+    const og = document.createElement("optgroup"); og.label = "선생님"; D.members.filter(x => x.type === "교사" && x.name !== TME.name).forEach(x => og.append(new Option(nk(x.name), x.name))); if (og.children.length) sel.append(og); }
+  sel.value = NTD.to; sel.onchange = () => { NTD.to = sel.value; };
+  ta.maxLength = NT.len; ta.rows = 3; ta.placeholder = "예) 지난 안식일에 같이 해 줘서 고마웠어!"; ta.value = NTD.val; ta.oninput = () => { NTD.val = ta.value; }; ta.setAttribute("aria-label", "쪽지 내용");
+  bt.onclick = () => { const t = ta.value.trim(); if (!sel.value) { m.className = "note bad"; m.textContent = "받는 사람을 골라 주세요."; return; } if (!t) { m.className = "note bad"; m.textContent = "한 줄이라도 적어 주세요."; return; }
+    bt.disabled = true; m.className = "note"; m.textContent = "보내는 중…"; const to = sel.value; call("noteSend", ...targs(), to, t).then(r => { NT = r; NTD = { to: "", val: "" }; drawNotes(); const k = $("noteP").querySelector(".note"); if (k) { k.className = "note ok"; k.textContent = "💌 " + dn(to) + "에게 쪽지를 보냈어요!"; } }).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
+  if (tk) P.append(el("div", "sub", "체험 계정에서는 쪽지를 보낼 수 없어요."));
+  else if (left <= 0) P.append(el("div", "cheer", "오늘 쪽지 " + NT.max + "통을 모두 보냈어요! 내일 또 보내요 :)"));
+  else P.append(sel, ta, emoBar(ta, NTD), bt, m, el("div", "sub", "하루 " + NT.max + "통까지, 한 통에 " + NT.len + "자까지 보낼 수 있어요. 오늘 " + NT.today + "통 보냈어요."));
+  P.append(el("div", "stt", "받은 쪽지" + (NT.inbox.length ? " (" + NT.inbox.length + ")" : "")));
+  if (!NT.inbox.length) P.append(el("div", "sub", "아직 받은 쪽지가 없어요. 먼저 한 통 보내 볼까요?"));
+  const box = el("div", "ncard"); NT.inbox.slice(0, 10).forEach(x => { const l = letter(x, "from"), rb = el("button", "rbtn", "답장 쓰기"); rb.type = "button"; rb.onclick = () => { NTD.to = x.from; drawNotes(); const t = $("noteP").querySelector("textarea"); if (t) { t.focus(); t.scrollIntoView({ block: "center" }); } }; box.append(l, rb); }); P.append(box);
+  const unread = NT.inbox.filter(x => !x.read).map(x => x.id); if (unread.length && curGo() === "thanks" && CSEG === "c") { NT.inbox.forEach(x => { x.read = true; }); call("noteRead", ...targs(), unread).catch(() => {}); setTimeout(noteDot, 50); }
+  if (NT.sent.length) { const dt = document.createElement("details"), sm = document.createElement("summary"); sm.textContent = "보낸 쪽지 보기 (" + NT.sent.length + ")"; sm.style.cursor = "pointer"; const sb = el("div", "ncard"); sb.style.marginTop = "8px"; NT.sent.slice(0, 10).forEach(x => sb.append(letter(x, "to"))); dt.append(sm, sb); P.append(dt); } }
+/* 새 쪽지가 있으면 앱을 열 때 편지 봉투로 알려 줌 */
+function notePop() { if (!NT || !TME || document.querySelector(".lvup")) return; const fresh = NT.inbox.filter(x => !x.read && !NPOP.has(x.id)); if (!fresh.length) return; if (curGo() === "thanks" && CSEG === "c") return;
+  fresh.forEach(x => NPOP.add(x.id)); const o = el("div", "lvup npop"), c = el("div"); o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "새 쪽지");
+  const who = [...new Set(fresh.map(x => dn(x.from)))];
+  const env = el("button", "em", "💌"); env.type = "button"; env.style.cssText = "background:none;border:0;cursor:pointer;font-size:64px;line-height:1"; env.setAttribute("aria-label", "쪽지 열어 보기");
+  const ti = el("div", "ti", "쪽지가 도착했어요!"), sub = el("div", "sub", who.join(", ") + (fresh.length > 1 ? "의 쪽지 " + fresh.length + "통" : "가 보낸 쪽지") + "가 기다리고 있어요. 봉투를 눌러 열어 보세요."), ok = el("button", "btn", "열어 보기"), later = el("button", "rbtn", "나중에 볼게요"); ok.type = "button"; later.type = "button";
+  const open = () => { c.textContent = ""; c.append(el("div", "em", "💌"), el("div", "ti", "쪽지가 왔어요")); fresh.forEach(x => c.append(letter(Object.assign({}, x, { read: true }), "from")));
+    fresh.forEach(x => { x.read = true; }); call("noteRead", ...targs(), fresh.map(x => x.id)).catch(() => {}); noteDot();
+    const re = el("button", "btn", "답장하러 가기"), cl = el("button", "rbtn", "닫기"); re.type = "button"; cl.type = "button"; re.onclick = () => { o.remove(); NTD.to = fresh[0].from; goTalk("c"); }; cl.onclick = () => { o.remove(); render(); }; c.append(re, cl); re.focus(); };
+  env.onclick = open; ok.onclick = open; later.onclick = () => { o.remove(); render(); };
+  c.append(env, ti, sub, ok, later); o.append(c); document.body.append(o); ok.focus(); }
+/* 교사: 쪽지 살펴보기 */
+function drawNoteT() { const T = $("noteT"); if (!T) return; T.textContent = ""; if (!PIN || NTA === null) return; if (!NTA.length) { T.append(el("div", "sub", "아직 주고받은 쪽지가 없어요.")); return; }
+  NTA.slice(0, 40).forEach(x => { const r = el("div", "nrow" + (x.hid ? " hid" : "")), b = el("div", ""), h = el("button", "", x.hid ? "다시 보이기" : "숨기기"); h.type = "button";
+    b.append(el("b", "", dn(x.from) + " → " + dn(x.to)), document.createTextNode(" " + x.text)); r.append(el("small", "", md(x.date) + (x.read ? " 읽음" : "")), b, h);
+    h.onclick = () => { h.disabled = true; call("noteHide", PIN, x.id, !x.hid).then(() => call("noteAll", PIN)).then(a => { NTA = a; drawNoteT(); }).catch(() => { h.disabled = false; }); }; T.append(r); }); }
+{ const _dt = drawThanks; drawThanks = function () { _dt.apply(this, arguments); segFix(); drawNotes(); }; const _lm = loadMine; loadMine = function () { const r = _lm.apply(this, arguments); loadNotes(); return r; }; }
+$("cslot").parentNode.insertBefore($("noteP"), $("cslot"));
+$("ntLoad").addEventListener("click", () => { const b = $("ntLoad"); b.disabled = true; call("noteAll", PIN).then(a => { NTA = a; drawNoteT(); }).catch(e => { $("noteT").textContent = String(e); }).then(() => { b.disabled = false; }); });
 /* 글 칸 위의 이모티콘 줄: 누르면 커서 자리에 들어감 */
 const EMO = ["😊", "😂", "🥰", "👍", "👏", "🙏", "💪", "🔥", "❤️", "🎉", "✨", "😭", "🤣", "😎", "🍀", "⛄"];
 function emoBar(inp, st, cls) { const d = el("div", "emo" + (cls ? " " + cls : "")); d.setAttribute("role", "group"); d.setAttribute("aria-label", "이모티콘 넣기");
@@ -1235,7 +1317,7 @@ function drawCheer() {
   if (CNEW.size) l.append(el("div", "cnew", "🔔 새 글이 " + CNEW.size + "개 올라왔어요!"));
   const KIC = { "응원": "📣", "출첵": "✅", "인사": "👋", "감사": "🙏" }, kinds = D.ckinds || ["응원"], cmax = D.cmax || 1;
   const myToday = TME ? cs.filter(c => c.name === TME.name && c.date === D.today) : [], first = TME && !(D.cmarks || []).some(m => m.name === TME.name && m.date === D.today);
-  if (!TME) w.append(el("div", "sub", "말씀 탭에서 내 이름으로 들어오면 한마디를 남길 수 있어요."));
+  if (!TME) w.append(el("div", "sub", "소통 탭에서 내 이름으로 들어오면 한마디를 남길 수 있어요."));
   else if (myToday.length >= cmax) w.append(el("div", "cheer", "오늘의 한마디 " + cmax + "번을 모두 남겼어요! 내일 또 만나요 :)"));
   else { const chips = el("div", "kchips"), row = el("div", "rrow"), inp = document.createElement("input"), bt = el("button", "", "남기기" + (first ? " +" + D.cxp : "")), m = el("div", "note");
     if (kinds.indexOf(CDR.kind) < 0) CDR.kind = kinds[0];
@@ -1262,7 +1344,7 @@ function drawCheer() {
       d.append(e, x); if (CED && CED.id === c.id) edit(); }
     else if (PIN) { const h = el("button", "", "숨기기"); h.type = "button"; h.onclick = () => { h.disabled = true; call("cheerHide", PIN, c.id).then(reload).catch(() => { h.disabled = false; }); }; d.append(h); }
     return d; };
-  const clim = CMORE || (TME && D.drafts && nk(TME.name) === "정관T" && cs.slice(3, 12).some(c => D.drafts[c.id] && c.name !== TME.name && !(c.replies || []).some(r => r.name === TME.name))) ? 12 : 3;
+  const inHome = curGo() !== "thanks"; const clim = !inHome || CMORE || (TME && D.drafts && nk(TME.name) === "정관T" && cs.slice(3, 12).some(c => D.drafts[c.id] && c.name !== TME.name && !(c.replies || []).some(r => r.name === TME.name))) ? 12 : 3;
   cs.slice(0, clim).forEach(c => { const wr = el("div", "cw"), d = line(c, "ci"), rs = c.replies || []; wr.append(d); if (c.ph) wr.append(cheerImg(c.id)); rs.forEach(r => wr.append(line(r, "ci cr")));
     if (TME && !rs.some(r => r.name === TME.name)) {
       const dft = D.drafts && nk(TME.name) === "정관T" && c.name !== TME.name ? D.drafts[c.id] : "";
@@ -1275,7 +1357,7 @@ function drawCheer() {
         row.append(inp, bt); wr.append(emoBar(inp, st, "cr"), row, m); return inp; };
       if (dft) open(CSK.get(c.id)); else if (CRP && CRP.id === c.id) open(CRP); else { const rb = el("button", "rbtn", "답글 달기"); rb.type = "button"; rb.onclick = () => { CRP = { id: c.id, val: "" }; rb.remove(); open(CRP).focus(); }; wr.append(rb); } }
     l.append(wr); });
-  if (cs.length > 3) { const n = Math.min(cs.length, 12) - 3, mb = el("button", "hb cmore", clim > 3 ? "최근 글만 보기 ▲" : "이전 글 " + n + "개 더 보기 ▼"); mb.type = "button"; mb.onclick = () => { CMORE = clim <= 3; drawCheer(); }; l.append(mb); }
+  if (cs.length > 3) { const n = Math.min(cs.length, 12) - 3, mb = el("button", "hb cmore", clim > 3 ? "최근 글만 보기 ▲" : "이전 글 " + n + "개 더 보기 ▼"); mb.type = "button"; mb.onclick = () => { CMORE = clim <= 3; drawCheer(); }; if (inHome) l.append(mb); }
 }
 function sayTalk(kind, text, to, btn, msg) {
   if (!text) { msg.className = "note bad"; msg.textContent = "글을 한 줄이라도 적어 주세요."; return; }
@@ -1507,12 +1589,12 @@ $("bonusBtn").addEventListener("click", () => {
 /* ───── 화면 이동 ───── */
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-current", x === b ? "true" : "false"));
-  document.querySelectorAll("[data-view]").forEach(v => { v.hidden = v.dataset.view !== b.dataset.go; });
-  window.scrollTo(0, 0);
-  if (D && b.dataset.go === "home") drawCheer();
+  const go = b.dataset.go; document.querySelectorAll("[data-view]").forEach(v => { v.hidden = go === "people" ? !(v.dataset.view === "cls" || v.dataset.view === PSEG) : v.dataset.view !== go; });
+  placeCheer(); window.scrollTo(0, 0);
+  if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798548321";
+const BUILD = "1798548807";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
@@ -1524,7 +1606,7 @@ function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT 
 setTimeout(checkUpdate, 4000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 /* 앱을 다시 꺼냈을 때 새 글을 받아 온다 (1분에 한 번까지만) */
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && D && store.get("code") && Date.now() - LOADT > 60000) { LOADT = Date.now(); reload().catch(() => {}); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && D && store.get("code") && Date.now() - LOADT > 60000) { LOADT = Date.now(); reload().catch(() => {}); loadNotes(true); } });
 
 /* ───── 미리보기용 예시 데이터 (구글에 올리면 쓰이지 않습니다) ───── */
 
