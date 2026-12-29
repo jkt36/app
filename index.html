@@ -1152,6 +1152,9 @@ function rsvWho() { if (RSV.over) return [RSV.over]; if (TME) { const f = (D.fam
 function rsvSave(n, go, meal) { const R = D.rsvp; RSV.msg[n] = { t: "저장하는 중…" }; drawRsvp();
   call("rsvpSet", store.get("code"), n, go, !!meal, TME ? TME.name : n, (!R.open && PIN) ? PIN : "").then(r => { RSV.mine[n] = { go: r.go, meal: r.meal }; delete RSV.draft[n]; RSV.msg[n] = { t: "✓ 응답했어요. 고마워요! 마감 전까지 바꿀 수 있어요." }; try { store.set("rsvp:" + R.date, JSON.stringify(RSV.mine)); } catch (e) {} return reload(); })
     .catch(e => { RSV.msg[n] = { t: String(e), bad: 1 }; drawRsvp(); }); }
+function rsvCancel(n) { const R = D.rsvp; RSV.msg[n] = { t: "취소하는 중…" }; drawRsvp();
+  call("rsvpSet", store.get("code"), n, "취소", false, TME ? TME.name : n, (!R.open && PIN) ? PIN : "").then(() => { delete RSV.mine[n]; delete RSV.draft[n]; RSV.msg[n] = { t: "응답을 취소했어요. 마감 전에 다시 알려 주세요!" }; try { store.set("rsvp:" + R.date, JSON.stringify(RSV.mine)); } catch (e) {} return reload(); })
+    .catch(e => { RSV.msg[n] = { t: String(e), bad: 1 }; drawRsvp(); }); }
 function drawRsvp() { const P = $("rsvpP"), R = D.rsvp; if (!P) return; P.textContent = ""; P.hidden = !R; if (!R) return;
   const who = rsvWho(), sig = R.date + "|" + who.join(",");
   if (sig !== RSV.sig) { RSV.sig = sig; RSV.draft = {}; RSV.msg = {}; let c = {}; try { c = JSON.parse(store.get("rsvp:" + R.date) || "{}") || {}; } catch (e) { c = {}; } RSV.mine = {}; who.forEach(n => { if (c[n]) RSV.mine[n] = c[n]; });
@@ -1172,6 +1175,7 @@ function drawRsvp() { const P = $("rsvpP"), R = D.rsvp; if (!P) return; P.textCo
       b.append(g);
       if (cur.go && cur.go !== "못 가요") { const m = el("div", "kchips"); m.setAttribute("role", "group"); m.setAttribute("aria-label", n + " 저녁 식사");
         [[true, "🍚 저녁 먹어요"], [false, "저녁은 안 먹어요"]].forEach(o => { const c = el("button", o[0] ? "" : "no", o[1]); c.type = "button"; c.disabled = !can; c.setAttribute("aria-pressed", cur.meal === o[0]); c.onclick = () => rsvSave(n, cur.go, o[0]); m.append(c); }); b.append(m); }
+      if (can && (saved || RSV.draft[n])) { const x = el("button", "rbtn", saved ? "응답 취소" : "고르기 취소"); x.type = "button"; x.onclick = () => { if (!saved) { delete RSV.draft[n]; delete RSV.msg[n]; return drawRsvp(); } if (x.dataset.sure !== "1") { x.dataset.sure = "1"; x.textContent = "정말 취소할까요? 한 번 더 눌러 주세요"; return; } rsvCancel(n); }; b.append(x); }
       const mg = RSV.msg[n]; if (mg) b.append(el("div", "note" + (mg.bad ? " bad" : ""), mg.t)); else if (saved) b.append(el("div", "note", "✓ 응답했어요" + (can ? ". 마감 전까지 바꿀 수 있어요." : ".")));
       P.append(b); });
     if (can) { const o = el("button", "rbtn", "다른 이름으로 응답하기"); o.type = "button"; o.onclick = () => { RSV.pick = true; drawRsvp(); }; P.append(o); } }
@@ -1594,7 +1598,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798548807";
+const BUILD = "1798549623";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
