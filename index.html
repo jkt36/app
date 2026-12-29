@@ -493,10 +493,11 @@ nav button{position:relative}
         </div>
         <div class="panel">
           <h2>학생반 알림장 쓰기</h2>
-          <div class="sub">홈 화면 맨 위 칠판에 보입니다. 선생님마다 글을 하나씩 올릴 수 있어요. 글쓴이를 고르면 그 선생님의 지금 글이 나오고, 고쳐서 저장하면 그 글만 바뀝니다. 비우고 저장하면 그 선생님의 글만 내려갑니다.</div>
+          <div class="sub">홈 화면 맨 위 칠판에 보입니다. 선생님마다 글을 하나씩 올릴 수 있어요. 글쓴이를 고르면 그 선생님의 지금 글이 나오고, 고쳐서 저장하면 그 글만 바뀝니다. 아래 지우기 단추를 누르면 그 선생님의 글만 홈 화면에서 내려갑니다.</div>
           <select id="nby" aria-label="글쓴이"><option value="명서P">글쓴이: 명서P</option><option value="정관T">글쓴이: 정관T</option><option value="상경T">글쓴이: 상경T</option><option value="엄정숙A">글쓴이: 엄정숙A</option></select>
           <textarea id="ntext" maxlength="1000" placeholder="예) 1월 2일 안식일 오후 5시, 청소년교회에서 만나요!&#10;준비물: 성경, 편한 옷" aria-label="알림장 내용" style="min-height:120px"></textarea>
           <button class="btn" id="nBtn" type="button">알림장 저장</button>
+          <button class="rbtn" id="nDel" type="button" style="align-self:flex-start">🗑 이 선생님의 알림장 지우기</button>
           <div class="note" id="nMsg"></div>
         </div>
         <div class="panel">
@@ -1374,6 +1375,11 @@ $("mBtn").addEventListener("click", () => { const m = $("mMsg"), b = $("mBtn"), 
   call("giveMeal", PIN, f, true).then(x => { D.fmarks = x; render(); m.className = "note ok"; m.textContent = f + "에 식사 당번 경험치를 드렸습니다."; })
     .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; }); });
 $("nby").addEventListener("change", () => { store.set("nby", $("nby").value); fillNotice(true); });
+let NDEL = 0;
+$("nDel").addEventListener("click", () => { const m = $("nMsg"), b = $("nDel"), by = $("nby").value; if (!(D.notices || []).some(n => n.by === by && n.text)) { m.className = "note"; m.textContent = by + "의 알림장은 지금 올라가 있지 않아요."; return; }
+  if (Date.now() - NDEL > 6000) { NDEL = Date.now(); b.textContent = "정말 지울까요? 한 번 더 누르면 지워져요"; setTimeout(() => { b.textContent = "🗑 이 선생님의 알림장 지우기"; }, 6000); return; }
+  NDEL = 0; b.disabled = true; b.textContent = "🗑 이 선생님의 알림장 지우기";
+  call("setNotice", PIN, "", by).then(x => { D.notices = x; render(); fillNotice(true); m.className = "note ok"; m.textContent = by + "의 알림장을 지웠습니다. 홈 화면에서 사라졌어요."; }).catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; }); });
 $("nBtn").addEventListener("click", () => { const m = $("nMsg"), b = $("nBtn"); b.disabled = true;
   store.set("nby", $("nby").value); const by = $("nby").value, tx = $("ntext").value.trim(); call("setNotice", PIN, tx, by).then(x => { D.notices = x; render(); fillNotice(true); m.className = "note ok"; m.textContent = tx ? by + "의 알림장을 저장했습니다. 홈 화면에서 확인해 보세요." : by + "의 알림장을 내렸습니다."; })
     .catch(e => { m.className = "note bad"; m.textContent = String(e); }).then(() => { b.disabled = false; }); });
@@ -1494,7 +1500,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && b.dataset.go === "home") drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798546829";
+const BUILD = "1798547189";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
