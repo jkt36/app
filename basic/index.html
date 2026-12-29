@@ -252,6 +252,14 @@ nav button{position:relative}
 .npop>div{max-height:86vh;overflow:auto;text-align:center}
 .npop .pfrow{font-size:14.5px;line-height:1.55}
 .kchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#rsvpP{border-color:#2f6b4f;background:linear-gradient(180deg,#14241d,var(--panel))}
+.rsv{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#0f1014}
+.rsv .kchips{margin:0}.rsv .kchips button{padding:9px 14px;font-size:14.5px}
+.rsv .kchips button[aria-pressed="true"]{background:#1f7a52;border-color:#5fd39c}
+.rsv .kchips button.no[aria-pressed="true"]{background:#5a3a3a;border-color:#c98a8a}
+.rsv .kchips button:disabled{opacity:.55;cursor:default}
+.rsvsum{font-size:13.5px;color:#cfd3dc}
+.rsvt b{color:#ffd76a}.rsvt .nm{line-height:1.9}
 .emo{display:flex;gap:4px;overflow-x:auto;margin:8px 0 0;padding-bottom:2px;scrollbar-width:none}.emo::-webkit-scrollbar{display:none}
 .emo button{flex:none;background:#0f1014;border:1px solid #3a3f4a;border-radius:10px;width:38px;height:36px;font-size:19px;line-height:1;padding:0;cursor:pointer}
 .emo button:active{background:#6b4aa0}
@@ -285,6 +293,7 @@ nav button{position:relative}
     <!-- 홈 -->
     <section data-view="home" style="display:flex;flex-direction:column;gap:18px">
       <div class="board" id="board" hidden><h2>📌 학생반 알림장</h2><div id="boardL" style="display:flex;flex-direction:column;gap:14px"></div></div>
+      <div class="panel" id="rsvpP" hidden></div>
       <div class="panel" id="cheerP">
         <h2>📣 학생반 한마디</h2><div class="sub">응원, 출첵, 인사, 감사! 학생반 모두와 가볍게 한마디 나눠요.</div>
         <div id="bdayL" class="bdl" hidden></div>
@@ -489,6 +498,11 @@ nav button{position:relative}
           <textarea id="ntext" maxlength="1000" placeholder="예) 1월 2일 안식일 오후 5시, 청소년교회에서 만나요!&#10;준비물: 성경, 편한 옷" aria-label="알림장 내용" style="min-height:120px"></textarea>
           <button class="btn" id="nBtn" type="button">알림장 저장</button>
           <div class="note" id="nMsg"></div>
+        </div>
+        <div class="panel">
+          <h2>이번 안식일 참석 응답</h2>
+          <div class="sub">학생이 홈 화면에서 누른 참석 예정입니다. 실제 출석 기록이나 경험치와는 따로입니다.</div>
+          <div id="rsvpT" style="display:flex;flex-direction:column;gap:10px"></div>
         </div>
         <div class="panel">
           <h2>프로필 사진 확인</h2>
@@ -746,6 +760,7 @@ function render() {
   });
 
   $("tmsg").hidden = !!PIN;
+  drawRsvp(); drawRsvpT();
   drawCheer(); drawBday(); loadPhotos(); if (PIN) loadPend();
   noticePop(); giftPop();
   { const ns = D.notices || (D.notice ? [D.notice] : []), bl = $("boardL"); $("board").hidden = !ns.length; bl.textContent = "";
@@ -1096,6 +1111,46 @@ let NBY = "";
 function fillNotice(force) { const by = $("nby").value; if (!force && NBY === by) return; NBY = by; const n = (D.notices || []).find(x => x.by === by); $("ntext").value = n ? n.text : ""; $("nMsg").textContent = ""; }
 let CED = null, CRP = null; const CSK = new Map();
 /* 새 알림장이 있으면 이 기기에서 한 번만 창으로 알려 준다 */
+/* 이번 안식일 참석 응답: 인원 파악용 예정. 비밀번호 없이 이름만 고르면 됨. 출석·경험치와 무관 */
+let RSV = { sig: "", mine: {}, draft: {}, over: null, pick: false, msg: {} };
+const WDN = "일월화수목금토", wdOf = d => WDN[new Date(d + "T00:00:00Z").getUTCDay()];
+function rsvWho() { if (RSV.over) return [RSV.over]; if (TME) { const f = (D.families || []).find(x => x.name === TME.name); if (f) return f.kids.slice(); if (students().some(x => x.name === TME.name) || (D.test && D.test.kid === TME.name)) return [TME.name]; }
+  const m = store.get("rsvpme") || store.get("me"); return m && students().some(x => x.name === m) ? [m] : []; }
+function rsvSave(n, go, meal) { const R = D.rsvp; RSV.msg[n] = { t: "저장하는 중…" }; drawRsvp();
+  call("rsvpSet", store.get("code"), n, go, !!meal, TME ? TME.name : n, (!R.open && PIN) ? PIN : "").then(r => { RSV.mine[n] = { go: r.go, meal: r.meal }; delete RSV.draft[n]; RSV.msg[n] = { t: "✓ 응답했어요. 고마워요! 마감 전까지 바꿀 수 있어요." }; try { store.set("rsvp:" + R.date, JSON.stringify(RSV.mine)); } catch (e) {} return reload(); })
+    .catch(e => { RSV.msg[n] = { t: String(e), bad: 1 }; drawRsvp(); }); }
+function drawRsvp() { const P = $("rsvpP"), R = D.rsvp; if (!P) return; P.textContent = ""; P.hidden = !R; if (!R) return;
+  const who = rsvWho(), sig = R.date + "|" + who.join(",");
+  if (sig !== RSV.sig) { RSV.sig = sig; RSV.draft = {}; RSV.msg = {}; let c = {}; try { c = JSON.parse(store.get("rsvp:" + R.date) || "{}") || {}; } catch (e) { c = {}; } RSV.mine = {}; who.forEach(n => { if (c[n]) RSV.mine[n] = c[n]; });
+    if (who.length) call("rsvpMine", store.get("code"), who).then(m => { if (RSV.sig !== sig) return; RSV.mine = m || {}; try { store.set("rsvp:" + R.date, JSON.stringify(Object.assign(c, RSV.mine))); } catch (e) {} drawRsvp(); }).catch(() => {}); }
+  const cl = R.close.split(" "), ct = cl[1].split(":"), h = Number(ct[0]), when = md(cl[0]) + "(" + wdOf(cl[0]) + ") " + (h < 12 ? "오전 " : h < 18 ? "오후 " : "밤 ") + (h % 12 || 12) + "시" + (ct[1] !== "00" ? " " + Number(ct[1]) + "분" : "");
+  P.append(el("h2", "", "🙋 이번 안식일 " + md(R.date) + "(" + wdOf(R.date) + ") 올 수 있나요?"));
+  P.append(el("div", "sub", (R.act ? "이날 순서: " + R.act + ". " : "") + (R.open ? when + "까지 알려 주세요. 장소와 저녁 식사 준비에 꼭 필요해요!" : "응답이 마감되었어요(" + when + "). 바꿀 일이 있으면 선생님께 말씀해 주세요.")));
+  const can = R.open || !!PIN;
+  if (!who.length || RSV.pick) { const row = el("div", "rrow"), sel = document.createElement("select"); sel.setAttribute("aria-label", "내 이름 고르기"); sel.style.flex = "1";
+    sel.append(new Option("내 이름을 골라 주세요", "")); [...new Set(students().map(x => x.grade))].forEach(g => { const og = document.createElement("optgroup"); og.label = g; students().filter(x => x.grade === g).forEach(x => og.append(new Option(x.name, x.name))); sel.append(og); });
+    sel.onchange = () => { if (!sel.value) return; if (TME || PIN) RSV.over = sel.value; else { RSV.over = null; store.set("rsvpme", sel.value); } RSV.pick = false; drawRsvp(); };
+    row.append(sel); P.append(row); if (RSV.pick) { const x = el("button", "rbtn", "취소"); x.type = "button"; x.onclick = () => { RSV.pick = false; drawRsvp(); }; P.append(x); } }
+  else { who.forEach(n => { const b = el("div", "rsv"), cur = RSV.draft[n] || RSV.mine[n] || {}, saved = RSV.mine[n];
+      b.append(el("b", "", n));
+      const g = el("div", "kchips"); g.setAttribute("role", "group"); g.setAttribute("aria-label", n + " 참석 여부");
+      [["가요", "🙆 가요"], ["늦게 가요", "🏃 늦게 가요"], ["못 가요", "🙏 못 가요"]].forEach(o => { const c = el("button", o[0] === "못 가요" ? "no" : "", o[1]); c.type = "button"; c.disabled = !can; c.setAttribute("aria-pressed", cur.go === o[0]);
+        c.onclick = () => { if (o[0] === "못 가요") return rsvSave(n, o[0], false); const ml = RSV.draft[n] && RSV.draft[n].meal != null ? RSV.draft[n].meal : saved && saved.go !== "못 가요" ? saved.meal : null; if (ml == null) { RSV.draft[n] = { go: o[0], meal: null }; RSV.msg[n] = { t: "저녁 식사도 골라 주세요." }; drawRsvp(); } else rsvSave(n, o[0], ml); }; g.append(c); });
+      b.append(g);
+      if (cur.go && cur.go !== "못 가요") { const m = el("div", "kchips"); m.setAttribute("role", "group"); m.setAttribute("aria-label", n + " 저녁 식사");
+        [[true, "🍚 저녁 먹어요"], [false, "저녁은 안 먹어요"]].forEach(o => { const c = el("button", o[0] ? "" : "no", o[1]); c.type = "button"; c.disabled = !can; c.setAttribute("aria-pressed", cur.meal === o[0]); c.onclick = () => rsvSave(n, cur.go, o[0]); m.append(c); }); b.append(m); }
+      const mg = RSV.msg[n]; if (mg) b.append(el("div", "note" + (mg.bad ? " bad" : ""), mg.t)); else if (saved) b.append(el("div", "note", "✓ 응답했어요" + (can ? ". 마감 전까지 바꿀 수 있어요." : ".")));
+      P.append(b); });
+    if (can) { const o = el("button", "rbtn", "다른 이름으로 응답하기"); o.type = "button"; o.onclick = () => { RSV.pick = true; drawRsvp(); }; P.append(o); } }
+  const cnt = R.go + R.late; P.append(el("div", "rsvsum", "지금까지 · 가요 " + cnt + "명" + (R.late ? " (늦게 " + R.late + "명 포함)" : "") + " · 저녁 " + R.meal + "명 · 못 가요 " + R.no + "명")); }
+function drawRsvpT() { const T = $("rsvpT"), R = D.rsvp; if (!T) return; T.textContent = ""; if (!PIN) return; if (!R || !R.list) { T.append(el("div", "sub", "예정된 모임이 없어요.")); return; }
+  const L = R.list, names = g => L.filter(x => x.go === g), done = new Set(L.map(x => x.name)), none = students().filter(x => !done.has(x.name)).map(x => x.name), come = L.filter(x => x.go !== "못 가요");
+  const cl = R.close.split(" "); T.className = "rsvt";
+  T.append(el("div", "", md(R.date) + "(" + wdOf(R.date) + ") " + (R.act || "") + " · 마감 " + md(cl[0]) + "(" + wdOf(cl[0]) + ") " + cl[1] + (R.open ? "" : " · 마감됨")));
+  const big = el("div", ""); big.append(el("b", "", "참석 예정 " + come.length + "명"), document.createTextNode(" (늦게 " + names("늦게 가요").length + "명 포함) · "), el("b", "", "저녁 식사 " + come.filter(x => x.meal).length + "명"), document.createTextNode(" · 못 가요 " + names("못 가요").length + "명 · 미응답 " + none.length + "명")); T.append(big);
+  const line = (t, a) => { const d = el("div", "nm"); d.append(el("small", "", t + " (" + a.length + ") "), document.createTextNode(a.length ? a.join(", ") : "없음")); T.append(d); };
+  line("🙆 가요", names("가요").map(x => x.name + (x.meal ? "" : "(저녁×)"))); line("🏃 늦게 가요", names("늦게 가요").map(x => x.name + (x.meal ? "" : "(저녁×)"))); line("🙏 못 가요", names("못 가요").map(x => x.name)); line("❔ 아직 답하지 않음", none);
+  T.append(el("div", "sub", "저녁은 답한 인원보다 2~3명분 여유 있게 준비하면 좋아요. 마감 뒤에 바꿀 일이 생기면 홈 화면의 참석 칸에서 \"다른 이름으로 응답하기\"로 선생님이 대신 고칠 수 있어요. 마감 요일과 시각은 데이터 시트 '설정' 탭의 참석마감요일·참석마감시각에서 바꿉니다.")); }
 /* 글 칸 위의 이모티콘 줄: 누르면 커서 자리에 들어감 */
 const EMO = ["😊", "😂", "🥰", "👍", "👏", "🙏", "💪", "🔥", "❤️", "🎉", "✨", "😭", "🤣", "😎", "🍀", "⛄"];
 function emoBar(inp, st, cls) { const d = el("div", "emo" + (cls ? " " + cls : "")); d.setAttribute("role", "group"); d.setAttribute("aria-label", "이모티콘 넣기");
@@ -1439,7 +1494,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && b.dataset.go === "home") drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798462586";
+const BUILD = "1798546829";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
