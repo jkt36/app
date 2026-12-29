@@ -1180,8 +1180,8 @@ function drawRsvp() { const P = $("rsvpP"), R = D.rsvp; if (!P) return; P.textCo
       P.append(b); });
     if (can) { const o = el("button", "rbtn", "다른 이름으로 응답하기"); o.type = "button"; o.onclick = () => { RSV.pick = true; drawRsvp(); }; P.append(o); } }
   const cnt = R.go + R.late; P.append(el("div", "rsvsum", "지금까지 · 가요 " + cnt + "명" + (R.late ? " (늦게 " + R.late + "명 포함)" : "") + " · 저녁 " + R.meal + "명 · 못 가요 " + R.no + "명"));
-  if (R.list && R.list.length) { const bx = el("div", "rsvwho"); [["가요", "🙆 가요"], ["늦게 가요", "🏃 늦게 가요"], ["못 가요", "🙏 못 가요"]].forEach(o => { const a = R.list.filter(x => x.go === o[0]); if (!a.length) return; const d = el("div", ""); d.append(el("small", "", o[1] + " " + a.length + "명 ")); a.forEach((x, i) => { const sp = el("span", "", dn(x.name) + (i < a.length - 1 ? ", " : "")); sp.dataset.pf = x.name; d.append(sp); }); bx.append(d); });
-    const left = students().length - R.list.filter(x => students().some(m => m.name === x.name)).length; if (left > 0) bx.append(el("div", "sub", "아직 " + left + "명이 답하지 않았어요. 친구에게도 알려 주세요!")); P.append(bx); } }
+  if (R.list) { const bx = el("div", "rsvwho"), ans = new Set(R.list.map(x => x.name)), wait = students().filter(m => !ans.has(m.name)).map(m => ({ name: m.name, go: "" })); [["가요", "🙆 가요"], ["늦게 가요", "🏃 늦게 가요"], ["못 가요", "🙏 못 가요"], ["", "❔ 아직 답하지 않음"]].forEach(o => { const a = o[0] ? R.list.filter(x => x.go === o[0]) : wait; if (!a.length && o[0] !== "가요" && o[0] !== "못 가요") return; if (!a.length) { const d = el("div", ""); d.append(el("small", "", o[1] + " 0명")); bx.append(d); return; } const d = el("div", ""); d.append(el("small", "", o[1] + " " + a.length + "명 ")); a.forEach((x, i) => { const sp = el("span", "", dn(x.name) + (i < a.length - 1 ? ", " : "")); sp.dataset.pf = x.name; d.append(sp); }); bx.append(d); });
+    bx.append(el("div", "sub", wait.length ? "이름을 누르면 프로필이 보여요. 아직 답하지 않은 친구에게도 알려 주세요!" : "모두 답했어요! 고마워요 🎉")); P.append(bx); } }
 function drawRsvpT() { const T = $("rsvpT"), R = D.rsvp; if (!T) return; T.textContent = ""; if (!PIN) return; if (!R || !R.list) { T.append(el("div", "sub", "예정된 모임이 없어요.")); return; }
   const L = R.list, names = g => L.filter(x => x.go === g), done = new Set(L.map(x => x.name)), none = students().filter(x => !done.has(x.name)).map(x => x.name), come = L.filter(x => x.go !== "못 가요");
   const cl = R.close.split(" "); T.className = "rsvt";
@@ -1598,7 +1598,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798549623";
+const BUILD = "1798550090";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
