@@ -1361,8 +1361,10 @@ function drawCheer() {
       d.append(e, x); if (CED && CED.id === c.id) edit(); }
     else if (PIN) { const h = el("button", "", "숨기기"); h.type = "button"; h.onclick = () => { h.disabled = true; call("cheerHide", PIN, c.id).then(reload).catch(() => { h.disabled = false; }); }; d.append(h); }
     return d; };
-  const inHome = curGo() !== "thanks"; const clim = !inHome || CMORE || (TME && D.drafts && nk(TME.name) === "정관T" && cs.slice(3, 12).some(c => D.drafts[c.id] && c.name !== TME.name && !(c.replies || []).some(r => r.name === TME.name))) ? 12 : 3;
-  cs.slice(0, clim).forEach(c => { const wr = el("div", "cw"), d = line(c, "ci"), rs = c.replies || []; wr.append(d); if (c.ph) wr.append(cheerImg(c.id)); rs.forEach(r => wr.append(line(r, "ci cr")));
+  const pend = c => TME && D.drafts && nk(TME.name) === "정관T" && D.drafts[c.id] && c.name !== TME.name && !(c.replies || []).some(r => r.name === TME.name);
+  const isNow = c => c.date === D.today || (c.replies || []).some(r => r.date === D.today) || pend(c), nowL = cs.filter(isNow), oldL = cs.filter(c => !isNow(c));
+  if (!nowL.length) l.append(el("div", "sub", "오늘은 아직 글이 없어요. 첫 한마디를 남겨 볼까요?"));
+  (CMORE ? cs : nowL).forEach(c => { const wr = el("div", "cw"), d = line(c, "ci"), rs = c.replies || []; wr.append(d); if (c.ph) wr.append(cheerImg(c.id)); rs.forEach(r => wr.append(line(r, "ci cr")));
     if (TME && !rs.some(r => r.name === TME.name)) {
       const dft = D.drafts && nk(TME.name) === "정관T" && c.name !== TME.name ? D.drafts[c.id] : "";
       if (dft && !CSK.has(c.id)) CSK.set(c.id, { id: c.id, val: dft, d: 1 });
@@ -1374,7 +1376,7 @@ function drawCheer() {
         row.append(inp, bt); wr.append(emoBar(inp, st, "cr"), row, m); return inp; };
       if (dft) open(CSK.get(c.id)); else if (CRP && CRP.id === c.id) open(CRP); else { const rb = el("button", "rbtn", "답글 달기"); rb.type = "button"; rb.onclick = () => { CRP = { id: c.id, val: "" }; rb.remove(); open(CRP).focus(); }; wr.append(rb); } }
     l.append(wr); });
-  if (cs.length > 3) { const n = Math.min(cs.length, 12) - 3, mb = el("button", "hb cmore", clim > 3 ? "최근 글만 보기 ▲" : "이전 글 " + n + "개 더 보기 ▼"); mb.type = "button"; mb.onclick = () => { CMORE = clim <= 3; drawCheer(); }; if (inHome) l.append(mb); }
+  if (oldL.length) { const mb = el("button", "hb cmore", CMORE ? "오늘 글만 보기 ▲" : "지난 글 " + oldL.length + "개 보기 ▼"); mb.type = "button"; mb.onclick = () => { CMORE = !CMORE; drawCheer(); }; l.append(mb); }
 }
 function sayTalk(kind, text, to, btn, msg) {
   if (!text) { msg.className = "note bad"; msg.textContent = "글을 한 줄이라도 적어 주세요."; return; }
@@ -1611,7 +1613,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798633123";
+const BUILD = "1798633850";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
