@@ -264,6 +264,7 @@ nav button{position:relative}
 [data-view="thanks"][data-seg="j"] [data-s]:not([data-s="j"]),[data-view="thanks"][data-seg="f"] [data-s]:not([data-s="f"]),[data-view="thanks"][data-seg="c"] [data-s]:not([data-s="c"]){display:none!important}
 #cseg button,#pseg button{font-size:13.5px;padding:10px 2px}
 #cseg button .ndot{position:static;display:inline-block;margin-left:4px}
+.nq{font-size:12.5px;color:#7a6a4a;background:rgba(0,0,0,.06);border-radius:8px;padding:4px 8px;margin:2px 0 4px;white-space:pre-wrap}.nqw{color:var(--mut,#b9b4c7);background:rgba(255,255,255,.06);margin:0 0 8px}.letter.nre{margin-left:22px;background:#eef3ff}
 .letter{background:#fff8e6;color:#3a2f1c;border-radius:8px;padding:12px 14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;background-image:repeating-linear-gradient(transparent,transparent 27px,#ead9b0 28px);box-shadow:0 2px 0 #c9b98f}
 .letter small{display:block;color:#8a7850;font-size:12px;margin-bottom:2px}
 .letter.unread{outline:2px solid #ffd35c}
@@ -1208,7 +1209,9 @@ let NTT = 0;
 function loadNotes(force) { if (!TME || famOf(TME.name)) { NT = null; NTW = ""; return Promise.resolve(); } const who = TME.name; if (!force && NTW === who && Date.now() - NTT < 60000) return Promise.resolve(); NTT = Date.now(); return call("noteList", ...targs()).then(r => { if (!TME || TME.name !== who) return; NT = r; NTW = who; drawNotes(); notePop(); }).catch(() => {}); }
 function noteDot() { const b = document.querySelector('#cseg [data-g="c"]'), nb = document.querySelector('#nav [data-go="thanks"]'), n = NT && TME && NTW === TME.name ? NT.inbox.filter(x => !x.read).length : 0;
   [b, nb].forEach(x => { let d = x.querySelector(".ndot.nn"); if (!n) { if (d) d.remove(); return; } if (!d) { d = el("span", "ndot nn"); x.append(d); } d.textContent = n; d.setAttribute("aria-label", "새 쪽지 " + n + "통"); }); }
-function letter(x, who) { const d = el("div", "letter" + (x.read === false && who === "from" ? " unread" : "")); d.append(el("small", "", md(x.date) + " · " + (who === "from" ? dn(x.from) + "가 보낸 쪽지" : dn(x.to) + "에게 보낸 쪽지" + (x.read ? " · 읽음 ✓" : " · 아직 안 읽음"))), document.createTextNode(x.text)); return d; }
+function letter(x, who, noq) { const d = el("div", "letter" + (x.read === false && who === "from" ? " unread" : "")); d.append(el("small", "", md(x.date) + " · " + (who === "from" ? rn(x.from) + "가 보낸 " + (x.re ? "답장" : "쪽지") : rn(x.to) + "에게 보낸 " + (x.re ? "답장" : "쪽지") + (x.read ? " · 읽음 ✓" : " · 아직 안 읽음"))));
+  if (x.rt && !noq) { const q = el("div", "nq", "↩ " + (who === "from" ? "내가 보낸 쪽지: " : rn(x.to) + "의 쪽지: ") + x.rt + (x.rt.length >= 60 ? "…" : "")); d.append(q); }
+  d.append(document.createTextNode(x.text)); return d; }
 function drawNotes() { const P = $("noteP"); if (!P || !D) return; P.textContent = ""; noteDot();
   P.append(el("h2", "", "💌 소통쪽지"));
   if (!TME) { P.append(el("div", "sub", "위에서 내 이름으로 들어오면 학생반 친구와 선생님에게 쪽지를 보낼 수 있어요. 쪽지가 오면 앱을 열 때 편지로 알려 줘요.")); return; }
@@ -1219,16 +1222,18 @@ function drawNotes() { const P = $("noteP"); if (!P || !D) return; P.textContent
   sel.append(new Option("받는 사람을 골라 주세요", "")); const tk = D.test && TME.name === D.test.kid;
   if (!tk) { [...new Set(students().map(x => x.grade))].forEach(g => { const og = document.createElement("optgroup"); og.label = g; students().filter(x => x.grade === g && x.name !== TME.name).forEach(x => og.append(new Option(dn(x.name), x.name))); if (og.children.length) sel.append(og); });
     const og = document.createElement("optgroup"); og.label = "선생님"; D.members.filter(x => x.type === "교사" && x.name !== TME.name).forEach(x => og.append(new Option(nk(x.name), x.name))); if (og.children.length) sel.append(og); }
-  sel.value = NTD.to; sel.onchange = () => { NTD.to = sel.value; };
+  sel.value = NTD.to; sel.onchange = () => { NTD.to = sel.value; if (NTD.re) { NTD.re = ""; drawNotes(); } };
+  const ro = NTD.re && NT.inbox.find(x => x.id === NTD.re && x.from === NTD.to); if (NTD.re && !ro) NTD.re = "";
+  const rq = ro ? el("div", "nq nqw") : null; if (rq) { rq.append(document.createTextNode("↩ " + rn(ro.from) + "의 쪽지에 답장: " + ro.text.slice(0, 60) + (ro.text.length > 60 ? "…" : "") + " ")); const x = el("button", "rbtn", "답장 취소"); x.type = "button"; x.onclick = () => { NTD.re = ""; drawNotes(); }; rq.append(x); }
   ta.maxLength = NT.len; ta.rows = 3; ta.placeholder = "예) 지난 안식일에 같이 해 줘서 고마웠어!"; ta.value = NTD.val; ta.oninput = () => { NTD.val = ta.value; }; ta.setAttribute("aria-label", "쪽지 내용");
   bt.onclick = () => { const t = ta.value.trim(); if (!sel.value) { m.className = "note bad"; m.textContent = "받는 사람을 골라 주세요."; return; } if (!t) { m.className = "note bad"; m.textContent = "한 줄이라도 적어 주세요."; return; }
-    bt.disabled = true; m.className = "note"; m.textContent = "보내는 중…"; const to = sel.value; call("noteSend", ...targs(), to, t).then(r => { NT = r; NTD = { to: "", val: "" }; drawNotes(); const k = $("noteP").querySelector(".note"); if (k) { k.className = "note ok"; k.textContent = "💌 " + dn(to) + "에게 쪽지를 보냈어요!"; } }).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
+    bt.disabled = true; m.className = "note"; m.textContent = "보내는 중…"; const to = sel.value; call("noteSend", ...targs(), to, t, NTD.re || "").then(r => { NT = r; NTD = { to: "", val: "", re: "" }; drawNotes(); const k = $("noteP").querySelector(".note"); if (k) { k.className = "note ok"; k.textContent = "💌 " + dn(to) + "에게 쪽지를 보냈어요!"; } }).catch(e => { m.className = "note bad"; m.textContent = String(e); bt.disabled = false; logoutIfPin(e); }); };
   if (tk) P.append(el("div", "sub", "체험 계정에서는 쪽지를 보낼 수 없어요."));
   else if (left <= 0) P.append(el("div", "cheer", "오늘 쪽지 " + NT.max + "통을 모두 보냈어요! 내일 또 보내요 :)"));
-  else P.append(sel, ta, emoBar(ta, NTD), bt, m, el("div", "sub", "하루 " + NT.max + "통까지, 한 통에 " + NT.len + "자까지 보낼 수 있어요. 오늘 " + NT.today + "통 보냈어요."));
+  else P.append(sel, ...(rq ? [rq] : []), ta, emoBar(ta, NTD), bt, m, el("div", "sub", "하루 " + NT.max + "통까지, 한 통에 " + NT.len + "자까지 보낼 수 있어요. 오늘 " + NT.today + "통 보냈어요."));
   P.append(el("div", "stt", "받은 쪽지" + (NT.inbox.length ? " (" + NT.inbox.length + ")" : "")));
   if (!NT.inbox.length) P.append(el("div", "sub", "아직 받은 쪽지가 없어요. 먼저 한 통 보내 볼까요?"));
-  const box = el("div", "ncard"); NT.inbox.slice(0, 10).forEach(x => { const l = letter(x, "from"), rb = el("button", "rbtn", "답장 쓰기"); rb.type = "button"; rb.onclick = () => { NTD.to = x.from; drawNotes(); const t = $("noteP").querySelector("textarea"); if (t) { t.focus(); t.scrollIntoView({ block: "center" }); } }; box.append(l, rb); }); P.append(box);
+  const box = el("div", "ncard"); NT.inbox.slice(0, 10).forEach(x => { const l = letter(x, "from"), rb = el("button", "rbtn", "답장 쓰기"); rb.type = "button"; rb.onclick = () => { NTD.to = x.from; NTD.re = x.id; drawNotes(); const t = $("noteP").querySelector("textarea"); if (t) { t.focus(); t.scrollIntoView({ block: "center" }); } }; box.append(l); NT.sent.filter(y => y.re === x.id).reverse().forEach(y => { const m = letter(y, "to", true); m.classList.add("nre"); box.append(m); }); box.append(rb); }); P.append(box);
   const unread = NT.inbox.filter(x => !x.read).map(x => x.id); if (unread.length && curGo() === "thanks" && CSEG === "c") { NT.inbox.forEach(x => { x.read = true; }); call("noteRead", ...targs(), unread).catch(() => {}); setTimeout(noteDot, 50); }
   if (NT.sent.length) { const dt = document.createElement("details"), sm = document.createElement("summary"); sm.textContent = "보낸 쪽지 보기 (" + NT.sent.length + ")"; sm.style.cursor = "pointer"; const sb = el("div", "ncard"); sb.style.marginTop = "8px"; NT.sent.slice(0, 10).forEach(x => sb.append(letter(x, "to"))); dt.append(sm, sb); P.append(dt); } }
 /* 새 쪽지가 있으면 앱을 열 때 편지 봉투로 알려 줌 */
@@ -1239,7 +1244,7 @@ function notePop() { if (!NT || !TME || document.querySelector(".lvup")) return;
   const ti = el("div", "ti", "쪽지가 도착했어요!"), sub = el("div", "sub", who.join(", ") + (fresh.length > 1 ? "의 쪽지 " + fresh.length + "통" : "가 보낸 쪽지") + "가 기다리고 있어요. 봉투를 눌러 열어 보세요."), ok = el("button", "btn", "열어 보기"), later = el("button", "rbtn", "나중에 볼게요"); ok.type = "button"; later.type = "button";
   const open = () => { c.textContent = ""; c.append(el("div", "em", "💌"), el("div", "ti", "쪽지가 왔어요")); fresh.forEach(x => c.append(letter(Object.assign({}, x, { read: true }), "from")));
     fresh.forEach(x => { x.read = true; }); call("noteRead", ...targs(), fresh.map(x => x.id)).catch(() => {}); noteDot();
-    const re = el("button", "btn", "답장하러 가기"), cl = el("button", "rbtn", "닫기"); re.type = "button"; cl.type = "button"; re.onclick = () => { o.remove(); NTD.to = fresh[0].from; goTalk("c"); }; cl.onclick = () => { o.remove(); render(); }; c.append(re, cl); re.focus(); };
+    const re = el("button", "btn", "답장하러 가기"), cl = el("button", "rbtn", "닫기"); re.type = "button"; cl.type = "button"; re.onclick = () => { o.remove(); NTD.to = fresh[0].from; NTD.re = fresh[0].id; goTalk("c"); }; cl.onclick = () => { o.remove(); render(); }; c.append(re, cl); re.focus(); };
   env.onclick = open; ok.onclick = open; later.onclick = () => { o.remove(); render(); };
   c.append(env, ti, sub, ok, later); o.append(c); document.body.append(o); ok.focus(); }
 /* 교사: 쪽지 살펴보기 */
@@ -1600,7 +1605,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798631486";
+const BUILD = "1798632834";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
