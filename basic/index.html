@@ -1197,7 +1197,7 @@ function drawRsvpT() { const T = $("rsvpT"), R = D.rsvp; if (!T) return; T.textC
 /* ───── 소통 탭 나누기(예수님과·가족과·학생반과), 학생반 탭 나누기(구성원·발자취) ───── */
 let CSEG = "j", PSEG = "people";
 const curGo = () => { const c = document.querySelector('#nav button[aria-current="true"]'); return c ? c.dataset.go : "home"; };
-function placeCheer() { const p = $("cheerP"), inT = curGo() === "thanks"; if (inT) { if (p.parentNode !== $("cslot")) $("cslot").append(p); } else { const h = document.querySelector('[data-view="home"]'); if (p.parentNode !== h) $("plan").after(p); } }
+function placeCheer() { const p = $("cheerP"), inT = curGo() === "thanks"; if (inT) { if (p.parentNode !== $("cslot")) $("cslot").append(p); } else { const h = document.querySelector('[data-view="home"]'); const g = h.querySelector(".vinep"); if (p.parentNode !== h || p.previousElementSibling !== g) g.after(p); } }
 function segFix() { const v = document.querySelector('[data-view="thanks"]'); v.dataset.seg = CSEG; $("cseg").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.g === CSEG));
   $("fnone").hidden = !$("twrite").hidden && [...document.querySelectorAll('#twrite [data-s="f"]')].some(x => !x.hidden); }
 function setSeg(g) { CSEG = g; segFix(); if (D) { drawCheer(); drawNotes(); } }
@@ -1613,7 +1613,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798633850";
+const BUILD = "1798642176";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
