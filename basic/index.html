@@ -1147,7 +1147,7 @@ let CED = null, CRP = null; const CSK = new Map();
 /* 이번 안식일 참석 응답: 인원 파악용 예정. 비밀번호 없이 이름만 고르면 됨. 출석·경험치와 무관 */
 let RSV = { sig: "", mine: {}, draft: {}, over: null, pick: false, msg: {} };
 const WDN = "일월화수목금토", wdOf = d => WDN[new Date(d + "T00:00:00Z").getUTCDay()];
-const rsvAll = () => students().concat(D.members.filter(x => x.type === "교사")), rsvT = n => D.members.some(x => x.name === n && x.type === "교사"), rn = n => rsvT(n) ? nk(n) : dn(n);
+const rsvAll = () => students().concat(D.members.filter(x => x.type === "교사")).filter(x => !(D.rsvpskip || []).includes(x.name)), rsvT = n => D.members.some(x => x.name === n && x.type === "교사"), rn = n => rsvT(n) ? nk(n) : dn(n);
 function rsvWho() { if (RSV.over) return [RSV.over]; if (TME) { const f = (D.families || []).find(x => x.name === TME.name); if (f) return f.kids.slice(); if (rsvAll().some(x => x.name === TME.name) || (D.test && D.test.kid === TME.name)) return [TME.name]; }
   const m = store.get("rsvpme") || store.get("me"); return m && rsvAll().some(x => x.name === m) ? [m] : []; }
 function rsvSave(n, go, meal) { const R = D.rsvp; RSV.msg[n] = { t: "저장하는 중…" }; drawRsvp();
@@ -1166,7 +1166,7 @@ function drawRsvp() { const P = $("rsvpP"), R = D.rsvp; if (!P) return; P.textCo
   const can = R.open || !!PIN;
   if (!who.length || RSV.pick) { const row = el("div", "rrow"), sel = document.createElement("select"); sel.setAttribute("aria-label", "내 이름 고르기"); sel.style.flex = "1";
     sel.append(new Option("내 이름을 골라 주세요", "")); [...new Set(students().map(x => x.grade))].forEach(g => { const og = document.createElement("optgroup"); og.label = g; students().filter(x => x.grade === g).forEach(x => og.append(new Option(x.name, x.name))); sel.append(og); });
-    { const og = document.createElement("optgroup"); og.label = "선생님"; D.members.filter(x => x.type === "교사").forEach(x => og.append(new Option(nk(x.name), x.name))); if (og.children.length) sel.append(og); }
+    { const og = document.createElement("optgroup"); og.label = "선생님"; rsvAll().filter(x => x.type === "교사").forEach(x => og.append(new Option(nk(x.name), x.name))); if (og.children.length) sel.append(og); }
     sel.onchange = () => { if (!sel.value) return; if (TME || PIN) RSV.over = sel.value; else { RSV.over = null; store.set("rsvpme", sel.value); } RSV.pick = false; drawRsvp(); };
     row.append(sel); P.append(row); if (RSV.pick) { const x = el("button", "rbtn", "취소"); x.type = "button"; x.onclick = () => { RSV.pick = false; drawRsvp(); }; P.append(x); } }
   else { who.forEach(n => { const b = el("div", "rsv"), cur = RSV.draft[n] || RSV.mine[n] || {}, saved = RSV.mine[n];
@@ -1600,7 +1600,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798550285";
+const BUILD = "1798631486";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
