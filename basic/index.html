@@ -258,6 +258,8 @@ nav button{position:relative}
 .rsv .kchips button[aria-pressed="true"]{background:#1f7a52;border-color:#5fd39c}
 .rsv .kchips button.no[aria-pressed="true"]{background:#5a3a3a;border-color:#c98a8a}
 .rsv .kchips button:disabled{opacity:.55;cursor:default}
+.rsvtb{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}.rsvtb th,.rsvtb td{border:1px solid var(--line);padding:6px 8px;text-align:center}.rsvtb th{color:#9fa6b5;font-weight:600}.rsvtb tr:last-child td{font-weight:800;color:#ffd76a}
+.rsvk{font-weight:800;color:#ffd76a;margin-top:6px}
 .rsvsum{font-size:13.5px;color:#cfd3dc}
 .rsvwho{display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.6;border-top:1px dashed var(--line);padding-top:10px}.rsvwho small{color:#9fe3c0;font-weight:700}.rsvwho span{cursor:pointer}
 .cmore{align-self:center;margin-top:4px}
@@ -1149,11 +1151,11 @@ let CED = null, CRP = null; const CSK = new Map();
 /* 이번 안식일 참석 응답: 인원 파악용 예정. 비밀번호 없이 이름만 고르면 됨. 출석·경험치와 무관 */
 let RSV = { sig: "", mine: {}, draft: {}, over: null, pick: false, msg: {} };
 const WDN = "일월화수목금토", wdOf = d => WDN[new Date(d + "T00:00:00Z").getUTCDay()];
-const rsvAll = () => students().concat(D.members.filter(x => x.type === "교사")).filter(x => !(D.rsvpskip || []).includes(x.name)), rsvT = n => D.members.some(x => x.name === n && x.type === "교사"), rn = n => rsvT(n) ? nk(n) : dn(n);
-function rsvWho() { if (RSV.over) return [RSV.over]; if (TME) { const f = (D.families || []).find(x => x.name === TME.name); if (f) return f.kids.slice(); if (rsvAll().some(x => x.name === TME.name) || (D.test && D.test.kid === TME.name)) return [TME.name]; }
-  const m = store.get("rsvpme") || store.get("me"); return m && rsvAll().some(x => x.name === m) ? [m] : []; }
-function rsvSave(n, go, meal) { const R = D.rsvp; RSV.msg[n] = { t: "저장하는 중…" }; drawRsvp();
-  call("rsvpSet", store.get("code"), n, go, !!meal, TME ? TME.name : n, (!R.open && PIN) ? PIN : "").then(r => { RSV.mine[n] = { go: r.go, meal: r.meal }; delete RSV.draft[n]; RSV.msg[n] = { t: "✓ 응답했어요. 고마워요! 마감 전까지 바꿀 수 있어요." }; try { store.set("rsvp:" + R.date, JSON.stringify(RSV.mine)); } catch (e) {} return reload(); })
+const rsvAll = () => students().concat(D.members.filter(x => x.type === "교사")).filter(x => !(D.rsvpskip || []).includes(x.name)), rsvT = n => D.members.some(x => x.name === n && x.type === "교사"), rn = n => rsvT(n) ? nk(n) : dn(n), rsvF = n => (D.families || []).some(x => x.name === n) || !!(D.test && D.test.fam === n);
+function rsvWho() { if (RSV.over) return [RSV.over]; if (TME) { const f = (D.families || []).find(x => x.name === TME.name); if (f) return f.kids.concat([f.name]); if (rsvAll().some(x => x.name === TME.name) || (D.test && D.test.kid === TME.name)) return [TME.name]; }
+  const m = store.get("rsvpme") || store.get("me"); return m && (rsvAll().some(x => x.name === m) || rsvF(m)) ? [m] : []; }
+function rsvSave(n, go, meal, cnt) { if (rsvF(n) && !cnt) cnt = (RSV.draft[n] && RSV.draft[n].n) || (RSV.mine[n] && RSV.mine[n].n) || 1; const R = D.rsvp; RSV.msg[n] = { t: "저장하는 중…" }; drawRsvp();
+  call("rsvpSet", store.get("code"), n, go, !!meal, TME ? TME.name : n, (!R.open && PIN) ? PIN : "", cnt || 1).then(r => { RSV.mine[n] = { go: r.go, meal: r.meal, n: r.n || 1 }; delete RSV.draft[n]; RSV.msg[n] = { t: "✓ 응답했어요. 고마워요! 마감 전까지 바꿀 수 있어요." }; try { store.set("rsvp:" + R.date, JSON.stringify(RSV.mine)); } catch (e) {} return reload(); })
     .catch(e => { RSV.msg[n] = { t: String(e), bad: 1 }; drawRsvp(); }); }
 function rsvCancel(n) { const R = D.rsvp; RSV.msg[n] = { t: "취소하는 중…" }; drawRsvp();
   call("rsvpSet", store.get("code"), n, "취소", false, TME ? TME.name : n, (!R.open && PIN) ? PIN : "").then(() => { delete RSV.mine[n]; delete RSV.draft[n]; RSV.msg[n] = { t: "응답을 취소했어요. 마감 전에 다시 알려 주세요!" }; try { store.set("rsvp:" + R.date, JSON.stringify(RSV.mine)); } catch (e) {} return reload(); })
@@ -1169,30 +1171,43 @@ function drawRsvp() { const P = $("rsvpP"), R = D.rsvp; if (!P) return; P.textCo
   if (!who.length || RSV.pick) { const row = el("div", "rrow"), sel = document.createElement("select"); sel.setAttribute("aria-label", "내 이름 고르기"); sel.style.flex = "1";
     sel.append(new Option("내 이름을 골라 주세요", "")); [...new Set(students().map(x => x.grade))].forEach(g => { const og = document.createElement("optgroup"); og.label = g; students().filter(x => x.grade === g).forEach(x => og.append(new Option(x.name, x.name))); sel.append(og); });
     { const og = document.createElement("optgroup"); og.label = "선생님"; rsvAll().filter(x => x.type === "교사").forEach(x => og.append(new Option(nk(x.name), x.name))); if (og.children.length) sel.append(og); }
+    { const og = document.createElement("optgroup"); og.label = "학부모 (가정 이름)"; (D.families || []).filter(f => !(D.test && D.test.fam === f.name)).forEach(f => og.append(new Option(f.name, f.name))); if (og.children.length) sel.append(og); }
     sel.onchange = () => { if (!sel.value) return; if (TME || PIN) RSV.over = sel.value; else { RSV.over = null; store.set("rsvpme", sel.value); } RSV.pick = false; drawRsvp(); };
     row.append(sel); P.append(row); if (RSV.pick) { const x = el("button", "rbtn", "취소"); x.type = "button"; x.onclick = () => { RSV.pick = false; drawRsvp(); }; P.append(x); } }
   else { who.forEach(n => { const b = el("div", "rsv"), cur = RSV.draft[n] || RSV.mine[n] || {}, saved = RSV.mine[n];
-      b.append(el("b", "", rsvT(n) ? nk(n) : n));
+      const isP = rsvF(n); b.append(el("b", "", rsvT(n) ? nk(n) : isP ? "부모님 (" + n + ")" : n));
       const g = el("div", "kchips"); g.setAttribute("role", "group"); g.setAttribute("aria-label", n + " 참석 여부");
       [["가요", "🙆 가요"], ["늦게 가요", "🏃 늦게 가요"], ["못 가요", "🙏 못 가요"]].forEach(o => { const c = el("button", o[0] === "못 가요" ? "no" : "", o[1]); c.type = "button"; c.disabled = !can; c.setAttribute("aria-pressed", cur.go === o[0]);
-        c.onclick = () => { if (o[0] === "못 가요") return rsvSave(n, o[0], false); const ml = RSV.draft[n] && RSV.draft[n].meal != null ? RSV.draft[n].meal : saved && saved.go !== "못 가요" ? saved.meal : null; if (ml == null) { RSV.draft[n] = { go: o[0], meal: null }; RSV.msg[n] = { t: "저녁 식사도 골라 주세요." }; drawRsvp(); } else rsvSave(n, o[0], ml); }; g.append(c); });
+        c.onclick = () => { if (o[0] === "못 가요") return rsvSave(n, o[0], false); const ml = RSV.draft[n] && RSV.draft[n].meal != null ? RSV.draft[n].meal : saved && saved.go !== "못 가요" ? saved.meal : null; if (ml == null) { RSV.draft[n] = { go: o[0], meal: null, n: (RSV.draft[n] && RSV.draft[n].n) || (saved && saved.n) || 1 }; RSV.msg[n] = { t: "저녁 식사도 골라 주세요." }; drawRsvp(); } else rsvSave(n, o[0], ml); }; g.append(c); });
       b.append(g);
+      if (isP && cur.go && cur.go !== "못 가요") { const q = el("div", "kchips"); q.setAttribute("role", "group"); q.setAttribute("aria-label", n + " 부모님 인원"); const cn = cur.n || 1;
+        [1, 2, 3, 4].forEach(k => { const c = el("button", "", "부모님 " + k + "명"); c.type = "button"; c.disabled = !can; c.setAttribute("aria-pressed", cn === k); c.onclick = () => { if (saved && !RSV.draft[n]) return rsvSave(n, saved.go, saved.meal, k); RSV.draft[n] = Object.assign({ go: cur.go, meal: cur.meal == null ? null : cur.meal }, RSV.draft[n], { n: k }); drawRsvp(); }; q.append(c); }); b.append(q); }
       if (cur.go && cur.go !== "못 가요") { const m = el("div", "kchips"); m.setAttribute("role", "group"); m.setAttribute("aria-label", n + " 저녁 식사");
         [[true, "🍚 저녁 먹어요"], [false, "저녁은 안 먹어요"]].forEach(o => { const c = el("button", o[0] ? "" : "no", o[1]); c.type = "button"; c.disabled = !can; c.setAttribute("aria-pressed", cur.meal === o[0]); c.onclick = () => rsvSave(n, cur.go, o[0]); m.append(c); }); b.append(m); }
       if (can && (saved || RSV.draft[n])) { const x = el("button", "rbtn", saved ? "응답 취소" : "고르기 취소"); x.type = "button"; x.onclick = () => { if (!saved) { delete RSV.draft[n]; delete RSV.msg[n]; return drawRsvp(); } if (x.dataset.sure !== "1") { x.dataset.sure = "1"; x.textContent = "정말 취소할까요? 한 번 더 눌러 주세요"; return; } rsvCancel(n); }; b.append(x); }
       const mg = RSV.msg[n]; if (mg) b.append(el("div", "note" + (mg.bad ? " bad" : ""), mg.t)); else if (saved) b.append(el("div", "note", "✓ 응답했어요" + (can ? ". 마감 전까지 바꿀 수 있어요." : ".")));
       P.append(b); });
     if (can) { const o = el("button", "rbtn", "다른 이름으로 응답하기"); o.type = "button"; o.onclick = () => { RSV.pick = true; drawRsvp(); }; P.append(o); } }
-  const cnt = R.go + R.late; P.append(el("div", "rsvsum", "지금까지 · 가요 " + cnt + "명" + (R.late ? " (늦게 " + R.late + "명 포함)" : "") + " · 저녁 " + R.meal + "명 · 못 가요 " + R.no + "명"));
-  if (R.list) { const bx = el("div", "rsvwho"), ans = new Set(R.list.map(x => x.name)), wait = rsvAll().filter(m => !ans.has(m.name)).map(m => ({ name: m.name, go: "" })); [["가요", "🙆 가요"], ["늦게 가요", "🏃 늦게 가요"], ["못 가요", "🙏 못 가요"], ["", "❔ 아직 답하지 않음"]].forEach(o => { const a = o[0] ? R.list.filter(x => x.go === o[0]) : wait; if (!a.length && o[0] !== "가요" && o[0] !== "못 가요") return; if (!a.length) { const d = el("div", ""); d.append(el("small", "", o[1] + " 0명")); bx.append(d); return; } const d = el("div", ""); d.append(el("small", "", o[1] + " " + a.length + "명 ")); a.forEach((x, i) => { const sp = el("span", "", rn(x.name) + (i < a.length - 1 ? ", " : "")); sp.dataset.pf = x.name; d.append(sp); }); bx.append(d); });
-    bx.append(el("div", "sub", wait.length ? "이름을 누르면 프로필이 보여요. 아직 답하지 않은 친구에게도 알려 주세요!" : "모두 답했어요! 고마워요 🎉")); P.append(bx); } }
+  const B = R.by || { s: { go: R.go, late: R.late, no: R.no, meal: R.meal }, t: { go: 0, late: 0, no: 0, meal: 0 }, p: { go: 0, late: 0, no: 0, meal: 0 } }, KN = [["s", "🎒 학생"], ["t", "🧑‍🏫 교사"], ["p", "👪 학부모"]];
+  P.append(el("div", "rsvsum", "지금까지 올 사람 · " + KN.map(k => k[1].slice(k[1].indexOf(" ") + 1) + " " + (B[k[0]].go + B[k[0]].late) + "명").join(" · ") + " (모두 " + (R.go + R.late) + "명, 저녁 " + R.meal + "명)"));
+  if (R.list) { const bx = el("div", "rsvwho"), ans = new Set(R.list.map(x => x.name)); let waitN = 0;
+    KN.forEach(k => { const L = R.list.filter(x => (x.k || "s") === k[0]), wait = k[0] === "p" ? [] : rsvAll().filter(m => (m.type === "교사") === (k[0] === "t") && !ans.has(m.name)).map(m => ({ name: m.name, go: "" })); waitN += wait.length; if (k[0] === "p" && !L.length) return;
+      const hd = el("div", "rsvk", k[1] + " · 올 사람 " + (B[k[0]].go + B[k[0]].late) + "명"); bx.append(hd);
+      [["가요", "🙆 가요"], ["늦게 가요", "🏃 늦게 가요"], ["못 가요", "🙏 못 가요"], ["", "❔ 아직 답하지 않음"]].forEach(o => { const a = o[0] ? L.filter(x => x.go === o[0]) : wait; if (!a.length) return; const d = el("div", ""), num = k[0] === "p" && o[0] !== "못 가요" ? a.reduce((t, x) => t + (x.n || 1), 0) : a.length; d.append(el("small", "", o[1] + " " + num + "명 ")); a.forEach((x, i) => { const sp = el("span", "", (k[0] === "p" ? x.name + (o[0] !== "못 가요" && (x.n || 1) > 1 ? " " + x.n + "명" : "") : rn(x.name)) + (i < a.length - 1 ? ", " : "")); if (k[0] !== "p") sp.dataset.pf = x.name; d.append(sp); }); bx.append(d); });
+      if (!L.length && !wait.length) bx.append(el("div", "sub", "아직 응답이 없어요.")); });
+    bx.append(el("div", "sub", waitN ? "이름을 누르면 프로필이 보여요. 아직 답하지 않은 친구에게도 알려 주세요! 부모님도 함께 오시면 가정 이름으로 알려 주세요." : "모두 답했어요! 고마워요 🎉")); P.append(bx); } }
 function drawRsvpT() { const T = $("rsvpT"), R = D.rsvp; if (!T) return; T.textContent = ""; if (!PIN) return; if (!R || !R.list) { T.append(el("div", "sub", "예정된 모임이 없어요.")); return; }
-  const L = R.list, names = g => L.filter(x => x.go === g), done = new Set(L.map(x => x.name)), none = rsvAll().filter(x => !done.has(x.name)).map(x => x.name), come = L.filter(x => x.go !== "못 가요");
+  const L = R.list, done = new Set(L.map(x => x.name)), B = R.by, KN = [["s", "학생"], ["t", "교사"], ["p", "학부모"]];
   const cl = R.close.split(" "); T.className = "rsvt";
   T.append(el("div", "", md(R.date) + "(" + wdOf(R.date) + ") " + (R.act || "") + " · 마감 " + md(cl[0]) + "(" + wdOf(cl[0]) + ") " + cl[1] + (R.open ? "" : " · 마감됨")));
-  const big = el("div", ""); big.append(el("b", "", "참석 예정 " + come.length + "명"), document.createTextNode(" (늦게 " + names("늦게 가요").length + "명 포함) · "), el("b", "", "저녁 식사 " + come.filter(x => x.meal).length + "명"), document.createTextNode(" · 못 가요 " + names("못 가요").length + "명 · 미응답 " + none.length + "명")); T.append(big);
-  const line = (t, a) => { const d = el("div", "nm"); d.append(el("small", "", t + " (" + a.length + ") "), document.createTextNode(a.length ? a.join(", ") : "없음")); T.append(d); };
-  line("🙆 가요", names("가요").map(x => x.name + (x.meal ? "" : "(저녁×)"))); line("🏃 늦게 가요", names("늦게 가요").map(x => x.name + (x.meal ? "" : "(저녁×)"))); line("🙏 못 가요", names("못 가요").map(x => x.name)); line("❔ 아직 답하지 않음", none);
+  const wait = k => k === "p" ? [] : rsvAll().filter(m => (m.type === "교사") === (k === "t") && !done.has(m.name)).map(m => m.name);
+  const tb = document.createElement("table"); tb.className = "rsvtb"; const tr = (a, h) => { const r = document.createElement("tr"); a.forEach(x => r.append(el(h ? "th" : "td", "", String(x)))); tb.append(r); };
+  tr(["구분", "참석 예정", "저녁 식사", "못 가요", "미응답"], 1);
+  KN.forEach(k => tr([k[1], (B[k[0]].go + B[k[0]].late) + "명", B[k[0]].meal + "명", B[k[0]].no + (k[0] === "p" ? "가정" : "명"), k[0] === "p" ? "-" : wait(k[0]).length + "명"]));
+  tr(["합계", (R.go + R.late) + "명", R.meal + "명", "", ""]); T.append(tb);
+  const line = (t, a) => { if (!a.length) return; const d = el("div", "nm"); d.append(el("small", "", t + " (" + a.length + ") "), document.createTextNode(a.join(", "))); T.append(d); };
+  KN.forEach(k => { const G = L.filter(x => (x.k || "s") === k[0]), nm = x => x.name + (k[0] === "p" && (x.n || 1) > 1 ? " " + x.n + "명" : "") + (x.meal ? "" : "(저녁×)"); if (!G.length && !wait(k[0]).length) return; T.append(el("b", "", k[1]));
+    line("🙆 가요", G.filter(x => x.go === "가요").map(nm)); line("🏃 늦게 가요", G.filter(x => x.go === "늦게 가요").map(nm)); line("🙏 못 가요", G.filter(x => x.go === "못 가요").map(x => x.name)); line("❔ 아직 답하지 않음", wait(k[0])); });
   T.append(el("div", "sub", "저녁은 답한 인원보다 2~3명분 여유 있게 준비하면 좋아요. 마감 뒤에 바꿀 일이 생기면 홈 화면의 참석 칸에서 \"다른 이름으로 응답하기\"로 선생님이 대신 고칠 수 있어요. 마감 요일과 시각은 데이터 시트 '설정' 탭의 참석마감요일·참석마감시각에서 바꿉니다.")); }
 /* ───── 소통 탭 나누기(예수님과·가족과·학생반과), 학생반 탭 나누기(구성원·발자취) ───── */
 let CSEG = "j", PSEG = "people";
@@ -1613,7 +1628,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798642176";
+const BUILD = "1798679982";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
