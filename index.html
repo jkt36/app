@@ -1187,6 +1187,7 @@ function drawRsvp() { const P = $("rsvpP"), R = D.rsvp; if (!P) return; P.textCo
       if (can && (saved || RSV.draft[n])) { const x = el("button", "rbtn", saved ? "응답 취소" : "고르기 취소"); x.type = "button"; x.onclick = () => { if (!saved) { delete RSV.draft[n]; delete RSV.msg[n]; return drawRsvp(); } if (x.dataset.sure !== "1") { x.dataset.sure = "1"; x.textContent = "정말 취소할까요? 한 번 더 눌러 주세요"; return; } rsvCancel(n); }; b.append(x); }
       const mg = RSV.msg[n]; if (mg) b.append(el("div", "note" + (mg.bad ? " bad" : ""), mg.t)); else if (saved) b.append(el("div", "note", "✓ 응답했어요" + (can ? ". 마감 전까지 바꿀 수 있어요." : ".")));
       P.append(b); });
+    if (!can && TME && rsvT(TME.name)) P.append(el("div", "note", "선생님은 아래 \"교사\" 탭을 교사 번호로 열면, 마감 뒤에도 여기서 다른 사람(학생·학부모) 응답을 대신 넣을 수 있어요."));
     if (can) { const o = el("button", "rbtn", "다른 이름으로 응답하기"); o.type = "button"; o.onclick = () => { RSV.pick = true; drawRsvp(); }; P.append(o); } }
   const B = R.by || { s: { go: R.go, late: R.late, no: R.no, meal: R.meal }, t: { go: 0, late: 0, no: 0, meal: 0 }, p: { go: 0, late: 0, no: 0, meal: 0 } }, KN = [["s", "🎒 학생"], ["t", "🧑‍🏫 교사"], ["p", "👪 학부모"]];
   P.append(el("div", "rsvsum", "지금까지 올 사람 · " + KN.map(k => k[1].slice(k[1].indexOf(" ") + 1) + " " + (B[k[0]].go + B[k[0]].late) + "명").join(" · ") + " (모두 " + (R.go + R.late) + "명, 저녁 " + R.meal + "명)"));
@@ -1628,7 +1629,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798679982";
+const BUILD = "1798682279";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
