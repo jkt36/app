@@ -259,6 +259,7 @@ nav button{position:relative}
 .rsv .kchips button.no[aria-pressed="true"]{background:#5a3a3a;border-color:#c98a8a}
 .rsv .kchips button:disabled{opacity:.55;cursor:default}
 .rsvtb{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}.rsvtb th,.rsvtb td{border:1px solid var(--line);padding:6px 8px;text-align:center}.rsvtb th{color:#9fa6b5;font-weight:600}.rsvtb tr:last-child td{font-weight:800;color:#ffd76a}
+.rsvwait{border:1.5px solid #e0a43a;background:rgba(224,164,58,.1);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}.rsvwait b{color:#ffd76a}
 .rsvk{font-weight:800;color:#ffd76a;margin-top:6px}
 .rsvsum{font-size:13.5px;color:#cfd3dc}
 .rsvwho{display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.6;border-top:1px dashed var(--line);padding-top:10px}.rsvwho small{color:#9fe3c0;font-weight:700}.rsvwho span{cursor:pointer}
@@ -1192,10 +1193,13 @@ function drawRsvp() { const P = $("rsvpP"), R = D.rsvp; if (!P) return; P.textCo
   const B = R.by || { s: { go: R.go, late: R.late, no: R.no, meal: R.meal }, t: { go: 0, late: 0, no: 0, meal: 0 }, p: { go: 0, late: 0, no: 0, meal: 0 } }, KN = [["s", "🎒 학생"], ["t", "🧑‍🏫 교사"], ["p", "👪 학부모"]];
   P.append(el("div", "rsvsum", "지금까지 올 사람 · " + KN.map(k => k[1].slice(k[1].indexOf(" ") + 1) + " " + (B[k[0]].go + B[k[0]].late) + "명").join(" · ") + " (모두 " + (R.go + R.late) + "명, 저녁 " + R.meal + "명)"));
   if (R.list) { const bx = el("div", "rsvwho"), ans = new Set(R.list.map(x => x.name)); let waitN = 0;
+    { const ws = rsvAll().filter(m => m.type !== "교사" && !ans.has(m.name)), wt = rsvAll().filter(m => m.type === "교사" && !ans.has(m.name));
+      if (ws.length + wt.length) { const wb = el("div", "rsvwait"); wb.append(el("b", "", "❔ 아직 답하지 않은 사람 " + (ws.length + wt.length) + "명"));
+        [["학생", ws], ["교사", wt]].forEach(g => { if (!g[1].length) return; const d = el("div", ""); d.append(el("small", "", g[0] + " " + g[1].length + "명 ")); g[1].forEach((x, i) => { const sp = el("span", "", rn(x.name) + (i < g[1].length - 1 ? ", " : "")); sp.dataset.pf = x.name; d.append(sp); }); wb.append(d); }); bx.append(wb); } }
     KN.forEach(k => { const L = R.list.filter(x => (x.k || "s") === k[0]), wait = k[0] === "p" ? [] : rsvAll().filter(m => (m.type === "교사") === (k[0] === "t") && !ans.has(m.name)).map(m => ({ name: m.name, go: "" })); waitN += wait.length; if (k[0] === "p" && !L.length) return;
       const hd = el("div", "rsvk", k[1] + " · 올 사람 " + (B[k[0]].go + B[k[0]].late) + "명"); bx.append(hd);
-      [["가요", "🙆 가요"], ["늦게 가요", "🏃 늦게 가요"], ["못 가요", "🙏 못 가요"], ["", "❔ 아직 답하지 않음"]].forEach(o => { const a = o[0] ? L.filter(x => x.go === o[0]) : wait; if (!a.length) return; const d = el("div", ""), num = k[0] === "p" && o[0] !== "못 가요" ? a.reduce((t, x) => t + (x.n || 1), 0) : a.length; d.append(el("small", "", o[1] + " " + num + "명 ")); a.forEach((x, i) => { const sp = el("span", "", (k[0] === "p" ? x.name + (o[0] !== "못 가요" && (x.n || 1) > 1 ? " " + x.n + "명" : "") : rn(x.name)) + (i < a.length - 1 ? ", " : "")); if (k[0] !== "p") sp.dataset.pf = x.name; d.append(sp); }); bx.append(d); });
-      if (!L.length && !wait.length) bx.append(el("div", "sub", "아직 응답이 없어요.")); });
+      [["가요", "🙆 가요"], ["늦게 가요", "🏃 늦게 가요"], ["못 가요", "🙏 못 가요"]].forEach(o => { const a = L.filter(x => x.go === o[0]); if (!a.length) return; const d = el("div", ""), num = k[0] === "p" && o[0] !== "못 가요" ? a.reduce((t, x) => t + (x.n || 1), 0) : a.length; d.append(el("small", "", o[1] + " " + num + "명 ")); a.forEach((x, i) => { const sp = el("span", "", (k[0] === "p" ? x.name + (o[0] !== "못 가요" && (x.n || 1) > 1 ? " " + x.n + "명" : "") : rn(x.name)) + (i < a.length - 1 ? ", " : "")); if (k[0] !== "p") sp.dataset.pf = x.name; d.append(sp); }); bx.append(d); });
+      if (!L.length) bx.append(el("div", "sub", "아직 응답이 없어요.")); });
     bx.append(el("div", "sub", waitN ? "이름을 누르면 프로필이 보여요. 아직 답하지 않은 친구에게도 알려 주세요! 부모님도 함께 오시면 가정 이름으로 알려 주세요." : "모두 답했어요! 고마워요 🎉")); P.append(bx); } }
 function drawRsvpT() { const T = $("rsvpT"), R = D.rsvp; if (!T) return; T.textContent = ""; if (!PIN) return; if (!R || !R.list) { T.append(el("div", "sub", "예정된 모임이 없어요.")); return; }
   const L = R.list, done = new Set(L.map(x => x.name)), B = R.by, KN = [["s", "학생"], ["t", "교사"], ["p", "학부모"]];
@@ -1629,7 +1633,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798682453";
+const BUILD = "1798682788";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
