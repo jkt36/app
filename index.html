@@ -980,28 +980,31 @@ function legend(a) {
   return leg;
 }
 /* 포도송이 100알 완성 알림: 이번 달에 완성했으면 이번 달 것, 아니면 새 달 14일까지는 지난달 것을 보여 줌 */
-function vineWin() { const t = D.today, ym = t.slice(0, 7), pd = new Date(ym + "-01T00:00:00Z"); pd.setUTCMonth(pd.getUTCMonth() - 1);
-  const cnt = m => { const a = acts(m).filter(x => !D.test || x.name !== D.test.kid).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0), N = vsize(m), dn = Math.floor(a.length / N); return dn ? { ym: m, done: dn, N, date: a[dn * N - 1].date, n: a.length } : null; };
-  return cnt(ym) || (Number(t.slice(8)) <= 14 ? cnt(pd.toISOString().slice(0, 7)) : null); }
+/* 포도송이는 달과 상관없이 이어짐: 실천을 날짜순으로 세어 한 송이(그 송이가 시작된 달의 알 수)가 차면 다음 송이로 넘어감 */
+function ordK(k) { return (["첫", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"][k - 1] || k) + " 번째"; }
+function vines() { const a = acts().filter(x => !D.test || x.name !== D.test.kid).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0), done = []; let i = 0;
+  for (;;) { const N = vsize((a[i] ? a[i].date : D.today).slice(0, 7)); if (a.length - i < N) return { done, cur: a.slice(i), N, k: done.length + 1 }; done.push({ k: done.length + 1, N, date: a[i + N - 1].date }); i += N; } }
+/* 완성 알림: 가장 최근에 완성한 송이를 완성한 날부터 14일 동안 보여 줌 */
+function vineWin() { const d = vines().done, w = d[d.length - 1]; return w && w.date >= dayAdd(D.today, -14) ? w : null; }
 function goldVine(N) { const VROWS = vrows(N || 100), sz = Math.min(7.4, 118 / VROWS[0] - 1); const v = el("div", "gvine"); v.setAttribute("role", "img"); v.setAttribute("aria-label", "금빛 포도송이 " + (N || 100) + "알"); v.append(el("div", "stem", "🌿")); VROWS.forEach(c => { const r = el("div", "r"); for (let j = 0; j < c; j++) { const g = el("i"); g.style.width = g.style.height = sz + "px"; r.append(g); } v.append(r); }); return v; }
-function vineBanner(w) { const b = el("div", "vdone"), tx = el("div", "vtx"), mon = Number(w.ym.slice(5));
-  tx.append(el("b", "", "🎉 " + mon + "월 믿음의 포도송이 " + (w.done > 1 ? w.done + "송이(" + w.done * w.N + "알)" : w.N + "알") + " 완성!"), el("div", "vmsg", D.vineMsg || "한 알 한 알 모두의 실천이 모여 금빛 포도송이가 되었어요. 교문리 학생반 원~팀, 정말 자랑스러워요!"), el("small", "", md(w.date) + "에 " + w.done * w.N + "번째 알이 익었어요." + (D.vineReward ? " 함께 받는 선물: " + D.vineReward : "")));
+function vineBanner(w) { const b = el("div", "vdone"), tx = el("div", "vtx");
+  tx.append(el("b", "", "🎉 " + ordK(w.k) + " 믿음의 포도송이 " + w.N + "알 완성!"), el("div", "vmsg", D.vineMsg || "한 알 한 알 모두의 실천이 모여 금빛 포도송이가 되었어요. 교문리 학생반 원~팀, 정말 자랑스러워요!"), el("small", "", md(w.date) + "에 " + w.N + "번째 알이 익었어요." + (D.vineReward ? " 함께 받는 선물: " + D.vineReward : "")));
   b.append(goldVine(w.N), tx); return b; }
 function drawVineWin() { const home = document.querySelector('[data-view="home"]'), vp = home.querySelector(".vinep"); let P = $("vdoneP"); const w = vineWin();
   if (!w) { if (P) P.remove(); return; } if (!P) { P = el("div", "panel nt"); P.id = "vdoneP"; vp.before(P); } P.textContent = ""; P.append(vineBanner(w));
-  const key = "vwin:" + w.ym + ":" + w.done + ":" + (D.vineMsg || "").length; if (store.get(key) || document.querySelector(".lvup")) return; store.set(key, "1");
+  const key = (w.k === 1 && w.date.slice(0, 7) === "2026-12" ? "vwin:2026-12:1:" : "vwin:k" + w.k + ":") + (D.vineMsg || "").length; if (store.get(key) || document.querySelector(".lvup")) return; store.set(key, "1");
   const o = el("div", "lvup"), c = el("div"), ok = el("button", "btn", "축하해요!"); ok.type = "button"; ok.onclick = () => o.remove(); o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "포도송이 완성 축하"); c.append(vineBanner(w), ok); o.append(c); document.body.append(o); ok.focus(); }
 /* 학생반이 이번 달 함께 맺은 포도송이 */
 function drawVine() { drawVineWin();
-  const ym = D.today.slice(0, 7), a = acts(ym).filter(x => !D.test || x.name !== D.test.kid).sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0), VN = vsize(ym), sp = split(a.length, VN), cur = a.slice(sp.full * VN);
+  const V = vines(), cur = V.cur, VN = V.N, nth = ordK(V.k), left = VN - cur.length;
   document.querySelectorAll(".vinep").forEach(p => {
     p.textContent = "";
-    const row = el("div", "vrow"); row.append(el("div", "big2", a.length + "알"), el("div", "sub", "이번 달 학생반이 함께 맺은 포도알"));
-    p.append(el("h2", "", Number(ym.slice(5)) + "월 학생반 믿음의 포도송이"), vineEl(new Array(sp.fill).fill(false), sp.full, cur, VN), el("div", "gwho", cur.length ? "포도알을 누르면 누구의 어떤 실천인지 보여요." : ""), row, legend(a));
-    if (D.vineReward) { const r = el("div", "rwd"), left = VN - cur.length;
-      r.append(el("b", "", "함께 받는 선물: " + D.vineReward), el("div", "", sp.full ? "이번 달 " + sp.full + "송이 완성! 학생반 모두가 선물을 받아요. 다음 송이까지 " + left + "알 남았어요." : "한 송이(" + VN + "알)를 다 채우면 학생반 모두가 함께 받아요. 앞으로 " + left + "알!")); p.append(r); }
+    const row = el("div", "vrow"); row.append(el("div", "big2", cur.length + "알"), el("div", "sub", nth + " 포도송이에 함께 맺은 포도알 (" + VN + "알이면 완성)"));
+    p.append(el("h2", "", "학생반 " + nth + " 믿음의 포도송이"), vineEl(new Array(cur.length).fill(false), V.done.length, cur, VN), el("div", "gwho", cur.length ? "포도알을 누르면 누구의 어떤 실천인지 보여요." : ""), row, legend(cur));
+    if (D.vineReward) { const r = el("div", "rwd");
+      r.append(el("b", "", "함께 받는 선물: " + D.vineReward), el("div", "", "한 송이(" + VN + "알)를 다 채우면 학생반 모두가 함께 받아요. 앞으로 " + left + "알!")); p.append(r); }
     p.append(
-      el("div", "sub", (BASIC ? "말씀 필타와 가정예배를" : "감사 한 줄, 말씀 필타, 가정예배를") + " 하나 실천할 때마다 학생반 포도알이 하나씩 익어요. 말씀 필타는 하루 3번까지 할 수 있어요. " + VN + "알이 차면 한 송이가 완성되고 새 송이가 시작됩니다."));
+      el("div", "sub", (BASIC ? "말씀 필타와 가정예배를" : "감사 한 줄, 말씀 필타, 가정예배를") + " 하나 실천할 때마다 학생반 포도알이 하나씩 익어요. 말씀 필타는 하루 3번까지 할 수 있어요. 달이 바뀌어도 포도알은 그대로 이어지고, " + VN + "알이 차면 " + nth + " 송이가 완성되어 다음 송이가 시작됩니다."));
   });
 }
 /* 개인 포도송이: 달 구분 없이 이어서 채움. 세 가지를 다 한 날의 알은 금빛 */
@@ -1668,7 +1671,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798805121";
+const BUILD = "1798805422";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
