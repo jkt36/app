@@ -163,7 +163,7 @@ textarea{width:100%;min-height:96px;background:#0a0b0d;border:1px solid var(--li
 .how summary{font-weight:700;color:var(--gold);cursor:pointer}
 .how .kv{margin-top:10px}
 .how .lvs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.how .lvs span{border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.how .lvs span{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
 .wk{cursor:pointer}
 .wk.sel{background:#22252e}
 .pinfo{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;font-size:14px;line-height:1.7;white-space:pre-wrap}
@@ -298,6 +298,7 @@ nav button{position:relative}
 .cph img{display:block;max-width:min(260px,100%);max-height:260px;border-radius:12px;border:1px solid #3a3f4a;cursor:zoom-in}
 .cph.full{margin-left:0}.cph.full img{max-width:100%;max-height:none;cursor:zoom-out}
 #busyPill{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:90;display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:#2b2440;color:#fff;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}#busyPill.on{opacity:1;transform:translate(-50%,0)}#busyPill i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:bzsp .7s linear infinite}@keyframes bzsp{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#busyPill i{animation-duration:2s}}
+.lv.l1{background:#8d93a0;color:#0e1014}.lv.l2{background:#3ddc97;color:#04261a}.lv.l3{background:#4aa8ff;color:#04182e}.lv.l4{background:#b58cff;color:#1c0b3a}.lv.l5{background:#ffd35c;color:#1a1300;box-shadow:0 0 6px rgba(255,211,92,.6)}.lv.l6{background:linear-gradient(90deg,#ff5e5e,#ffd35c,#3ddc97,#4aa8ff,#b58cff);color:#10121a;box-shadow:0 0 8px rgba(255,255,255,.45)}
 </style>
 </head>
 <body>
@@ -770,7 +771,7 @@ function render() {
    ...(D.tchxp ? [["선생님의 학생반 한마디", "선생님이 남기면 학생 모두에게 +" + D.tchxp.act], ["선생님이 나에게 보낸 응원", "받을 때마다 +" + D.tchxp.cheer]] : []),
    ...((D.families || []).length ? [["우리 집 말씀 필타", "부모님이 하면 한 번에 +" + D.fxp.typing + " (하루 " + FMAX + "번까지)"], ["우리 집 축복 한 줄", "부모님이 보내면 하루 한 번 +" + D.fxp.bless], ["우리 집 식사 당번", "선생님이 확인하고 드려요 +" + D.fxp.meal]] : [])]
     .forEach(([k, v]) => kvh.append(el("span", "", k), el("div", "", v)));
-  const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "", "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
+  const lvs = el("div", "lvs"); D.levels.forEach((l, i) => lvs.append(el("span", "lv l" + (i + 1), "Lv." + (i + 1) + " " + l[1] + " " + l[0])));
   hx.append(kvh, lvs, el("div", "sub", "처음 2주를 빠짐없이 실천하면 주전으로 올라가요. 레벨이 오르면 작은 선물이 있어요.")); });
   $("thint").hidden = !PIN; if (!PIN) { SI.textContent = ""; SOPEN = ""; }
 
@@ -840,7 +841,7 @@ function card(s, countW, isMe) {
   const top = el("div", "top"), left = el("div");
   const gchip = el("span", "chip", s.grade); gchip.style.setProperty("--gc", gcolor(s.grade));
   { const nm = el("span", "name", dn(s.name)); nm.dataset.pf = s.name; left.append(av(s.name), " ", nm, " ", gchip); }
-  top.append(left, el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
+  top.append(left, el("span", "lv l" + (t.li + 1), "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
   const bar = el("div", "xp"), inner = el("i"), lo = D.levels[t.li][0], hi = t.nxt ? t.nxt[0] : lo + 1;
   inner.style.width = Math.min(100, (t.xp - lo) / (hi - lo) * 100) + "%"; bar.append(inner);
   const xpt = el("div", "xpt"); xpt.append(el("span", "", t.xp + " XP"), el("span", "", t.nxt ? t.nxt[1] + "까지 " + (t.nxt[0] - t.xp) : "최고 레벨"));
@@ -1040,7 +1041,7 @@ function checkLevelUp() {
 function myVine(name) {
   const t = stat(name), p = el("div", "panel"), top = el("div", "top");
   top.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px";
-  top.append((() => { const h = el("h2"); h.append(av(name), " " + (isT(name) ? nk(name) : pf(name).nick || name) + "의 레벨"); return h; })(), el("span", "lv", "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
+  top.append((() => { const h = el("h2"); h.append(av(name), " " + (isT(name) ? nk(name) : pf(name).nick || name) + "의 레벨"); return h; })(), el("span", "lv l" + (t.li + 1), "Lv." + (t.li + 1) + " " + D.levels[t.li][1]));
   const bar = el("div", "xp"), inner = el("i"), lo = D.levels[t.li][0], hi = t.nxt ? t.nxt[0] : lo + 1;
   inner.style.width = Math.min(100, (t.xp - lo) / (hi - lo) * 100) + "%"; bar.append(inner);
   const xpt = el("div", "xpt"); xpt.append(el("span", "", t.xp + " XP"), el("span", "", t.nxt ? t.nxt[1] + "까지 " + (t.nxt[0] - t.xp) : "최고 레벨"));
@@ -1671,7 +1672,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798805422";
+const BUILD = "1798808621";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
