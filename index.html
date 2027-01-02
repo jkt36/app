@@ -499,6 +499,7 @@ nav button{position:relative}
           <div class="row">
             <button class="btn" id="saveBtn" type="button">출석 저장</button>
           </div>
+          <div><button class="rbtn" id="rollBtn" type="button" style="margin-left:0">📋 출석부 시트에서 가져오기</button><div class="sub">시트에 적어 둔 그날 출석을 위 이름 칸에 불러옵니다. 확인한 뒤 "출석 저장"을 눌러야 앱에 반영됩니다.</div></div>
           <div class="note" id="saveMsg"></div>
         </div>
         <div class="panel">
@@ -629,7 +630,7 @@ const ro = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; const j = c >= 
 /* 서버 호출. 자료는 구글 앱스 스크립트(선생님 계정)에서 가져옵니다. */
 const API_URL = "https://script.google.com/macros/s/AKfycbygJJNAvEK-rcJ-X3HzvwV0XSbu0Ao_jLHuPVxLk-PhNYsbcKamARzqWiSDvkkBfLPC/exec";
 /* 저장·보내기 같은 호출이 진행 중이면 화면 아래에 "저장하는 중…" 알림을 띄움(읽기만 하는 호출은 제외) */
-const QUIET = /^(getData|getPhotos|cheerPhoto|noteList|noteAll|myThanks|rsvpMine|pendingPhotos|studentInfo|tList|tFor|checkPin|login|noteRead|famTalk)$/;
+const QUIET = /^(rollRead|getData|getPhotos|cheerPhoto|noteList|noteAll|myThanks|rsvpMine|pendingPhotos|studentInfo|tList|tFor|checkPin|login|noteRead|famTalk)$/;
 let BZN = 0, BZT = 0;
 function busyPill(on) { let b = document.getElementById("busyPill"); if (!b) { b = document.createElement("div"); b.id = "busyPill"; b.setAttribute("role", "status"); b.innerHTML = "<i></i><span>저장하는 중…</span>"; document.body.append(b); } b.classList.toggle("on", on); }
 function call(fn, ...args) {
@@ -1649,6 +1650,10 @@ function drawPicks() {
 function picked() { return [...document.querySelectorAll("#picks .pick[aria-pressed='true']")].map(b => b.dataset.name); }
 function pickedLate() { return [...document.querySelectorAll("#picks .pick.late")].map(b => b.dataset.name); }
 function count() { const l = pickedLate().length; $("saveBtn").textContent = (CSVC === "오전" ? "오전 예배 출석 저장 (" : "출석 저장 (") + picked().length + "명" + (l ? ", 그중 지각 " + l + "명" : "") + ")"; $("saveMsg").textContent = ""; }
+$("rollBtn").addEventListener("click", () => { const b = $("rollBtn"), m = $("saveMsg"), date = $("cdate").value, am = CSVC === "오전"; if (!PIN || !date) return; b.disabled = true; m.className = "note"; m.textContent = "시트에서 가져오는 중…";
+  call("rollRead", PIN, date).then(r => { const on = new Set(am ? r.am : r.pm), lt = new Set(am ? [] : r.late); let n = 0; document.querySelectorAll("#picks .pick").forEach(p => { const st = on.has(p.dataset.name) ? (lt.has(p.dataset.name) ? "late" : "on") : ""; if (st) n++; setPick(p, st); }); count();
+    m.className = "note ok"; m.textContent = md(date) + (am ? " 오전 예배" : " 오후 5시 예배") + " 출석 " + n + "명을 시트에서 불러왔습니다. 확인하고 \"출석 저장\"을 눌러 주세요."; })
+    .catch(e => { m.className = "note bad"; m.textContent = "가져오지 못했습니다: " + e; }).then(() => { b.disabled = false; }); });
 $("saveBtn").addEventListener("click", () => {
   const date = $("cdate").value, names = picked(), late = pickedLate(), btn = $("saveBtn"), svc = CSVC; btn.disabled = true; $("saveMsg").className = "note"; $("saveMsg").textContent = "저장하는 중…";
   call("saveAttendance", PIN, date, names, late, svc).then(() => call("getData", store.get("code"), PIN)).then(d => {
@@ -1678,7 +1683,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798857315";
+const BUILD = "1798858660";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
