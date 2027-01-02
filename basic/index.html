@@ -493,7 +493,7 @@ nav button{position:relative}
         <div class="panel">
           <h2>출석 체크</h2>
           <select id="cdate" aria-label="모임 날짜"></select>
-          <div class="seg" id="csvc" role="group" aria-label="예배 고르기"><button type="button" data-v="" aria-pressed="true">오후 5시 학생반 예배</button><button type="button" data-v="오전" aria-pressed="false">안식일 오전 예배</button></div>
+          <div class="seg" id="csvc" role="group" aria-label="예배 고르기"><button type="button" data-v="오전" aria-pressed="false">안식일 오전 예배</button><button type="button" data-v="" aria-pressed="true">오후 5시 학생반 예배</button></div>
           <div class="sub" id="csub"></div>
           <div class="picks" id="picks"></div>
           <div class="row">
@@ -1631,8 +1631,8 @@ function drawCheck() {
   const rw = $("rwho"); rw.textContent = ""; D.members.forEach(s => rw.append(new Option(s.name + (s.grade ? " (" + s.grade + ")" : ""), s.name))); (D.families || []).forEach(f => rw.append(new Option(f.name + " (가정)", f.name)));
   drawAdmin();
 }
-function setPick(b, st) { b.dataset.st = st; b.setAttribute("aria-pressed", st ? "true" : "false"); b.classList.toggle("late", st === "late"); b.querySelector("small").textContent = b.dataset.grade + (st === "late" ? " · 지각" : st ? " · 정각" : ""); }
-let CSVC = "";
+let CSVC = new Date().getHours() < 14 ? "오전" : "";
+function setPick(b, st) { b.dataset.st = st; b.setAttribute("aria-pressed", st ? "true" : "false"); b.classList.toggle("late", st === "late"); b.querySelector("small").textContent = b.dataset.grade + (st === "late" ? " · 지각" : st ? (CSVC === "오전" ? " · 출석" : " · 정각") : ""); }
 document.querySelectorAll("#csvc button").forEach(b => b.addEventListener("click", () => { CSVC = b.dataset.v; drawPicks(); }));
 function drawPicks() {
   const am = CSVC === "오전"; document.querySelectorAll("#csvc button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === CSVC ? "true" : "false"));
@@ -1678,7 +1678,7 @@ document.querySelectorAll("nav button").forEach(b => b.addEventListener("click",
   if (D && (go === "home" || go === "thanks")) drawCheer();
 }));
 /* 새 버전 확인: 올려 둔 화면의 BUILD 번호가 지금 것과 다르면 새로 받는다. 글을 쓰는 중이면 알림 줄만 띄운다. */
-const BUILD = "1798855422";
+const BUILD = "1798857315";
 let UPT = 0;
 function checkUpdate() { if (location.protocol !== "https:" || Date.now() - UPT < 120000) return; UPT = Date.now();
   fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => { const m = /const BUILD = "(\d+)"/.exec(t); if (!m || m[1] === BUILD || Number(m[1]) < Number(BUILD)) return;
